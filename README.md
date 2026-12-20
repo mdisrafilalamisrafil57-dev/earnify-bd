@@ -1,6 +1,6 @@
 # EARNIFY BD
 
-Bengali-first responsive rewards platform. Phase 1 provides the public homepage and design system. Phase 2 adds Supabase email authentication, email verification, password recovery and a profile migration. Phase 3 adds a responsive signed-in dashboard shell, profile preferences, notification UI and login-history views. Wallets, coin earning, ads, referrals, payouts and admin functions are not implemented yet.
+Bengali-first responsive rewards platform. Phase 1 provides the public homepage and design system. Phase 2 adds Supabase email authentication, email verification, password recovery and a profile migration. Phase 3 adds a signed-in dashboard and account settings. Phase 4 adds server-controlled E-Coins, daily check-ins, daily tasks, and manual payout requests. Ads, referral rewards, funded reward redemption and an admin UI are not implemented yet.
 
 ## Project structure
 
@@ -13,7 +13,8 @@ earnify-bd/
 ├── supabase/
 │   └── migrations/
 │       ├── 20261220000000_user_profiles.sql
-│       └── 20261220010000_phase3_dashboard.sql
+│       ├── 20261220010000_phase3_dashboard.sql
+│       └── 20261220020000_phase4_coins_tasks_payouts.sql
 ├── docs/
 │   └── database-plan.md
 └── README.md
@@ -25,10 +26,11 @@ earnify-bd/
 2. In `supabase-config.js`, set `supabaseUrl` to the project URL and `supabaseAnonKey` to the project's **publishable/anon key**. These browser values are public by design; never put a `service_role` or secret key in this file.
 3. In the Supabase SQL Editor, run `supabase/migrations/20261220000000_user_profiles.sql`.
 4. Run `supabase/migrations/20261220010000_phase3_dashboard.sql` for the Phase 3 dashboard tables and profile settings.
-5. In **Authentication → Providers → Email**, enable email/password sign-in and require email confirmation.
-6. In **Authentication → URL Configuration**, set the local Site URL to `http://localhost:8000` and add it to the allowed redirect URLs. Add the final production origin before deployment.
-7. Configure a production SMTP provider before public launch; the default email service is rate limited.
-8. Serve the project over HTTP (not `file://`):
+5. Run `supabase/migrations/20261220020000_phase4_coins_tasks_payouts.sql` to create wallets, immutable ledger tables, check-in/task rules and payout functions.
+6. In **Authentication → Providers → Email**, enable email/password sign-in and require email confirmation.
+7. In **Authentication → URL Configuration**, set the local Site URL to `http://localhost:8000` and add it to the allowed redirect URLs. Add the final production origin before deployment.
+8. Configure a production SMTP provider before public launch; the default email service is rate limited.
+9. Serve the project over HTTP (not `file://`):
 
    ```sh
    python3 -m http.server 8000
@@ -46,7 +48,9 @@ The optional referral code is carried as signup metadata only; it is not validat
 - Row Level Security restricts profile reads/updates to `auth.uid()`. Column grants prevent clients from changing generated IDs or referral codes.
 - User profile updates are limited to full name, Bangladesh mobile number, language, notification preference, privacy preference and profile picture URL.
 - Login history and notifications use user-scoped RLS. Login history creation remains client-writable in this phase and should be replaced or strengthened with trusted server hooks before an audit/compliance launch.
-- There are no wallet or coin tables in this phase. Do not treat client input or the homepage preview values as account or balance data.
+- Wallet balances are never granted through table INSERT/UPDATE permissions. Use `daily_checkin`, `complete_daily_task`, `request_payout`, and `review_payout` RPCs. Only ledger and wallet RPC functions can change balances.
+- Payout account numbers are masked before storage; PINs and OTPs are never collected.
+- Payout status is `Pending`, `Paid`, or `Rejected`. Rejected requests restore reserved coins through the audited refund function.
 - Review [`docs/database-plan.md`](docs/database-plan.md) for the later-phase data model and ledger/security rules.
 
 ## Phase 2 verification

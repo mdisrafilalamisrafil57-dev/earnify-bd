@@ -133,6 +133,34 @@
       </div>
     </section>
 
+    <section class="section phase4-section" id="earn-coins" hidden>
+      <div class="container">
+        <div class="section-heading"><span class="section-kicker" data-bn="কয়েন কার্যক্রম" data-en="COIN ACTIVITIES">কয়েন কার্যক্রম</span><h2 data-bn="দৈনিক আয়" data-en="Daily earnings">দৈনিক আয়</h2></div>
+        <div class="phase4-grid">
+          <article class="earn-card"><h3 data-bn="দৈনিক চেক-ইন" data-en="Daily check-in">দৈনিক চেক-ইন</h3><p data-bn="সার্ভারের সময় অনুযায়ী প্রতিদিন একবার।" data-en="Once per day, based on server time.">সার্ভারের সময় অনুযায়ী প্রতিদিন একবার।</p><button class="button button-primary" id="daily-checkin-button" type="button" data-bn="আজকের চেক-ইন" data-en="Check in today">আজকের চেক-ইন</button></article>
+          <article class="earn-card"><h3 data-bn="দৈনিক টাস্ক" data-en="Daily tasks">দৈনিক টাস্ক</h3><div id="daily-task-list" class="daily-task-list"><p class="empty-state" data-bn="টাস্ক লোড হচ্ছে…" data-en="Loading tasks…">টাস্ক লোড হচ্ছে…</p></div></article>
+          <article class="earn-card"><h3 data-bn="লেনদেন ও পেন্ডিং" data-en="Transactions and pending">লেনদেন ও পেন্ডিং</h3><p><span data-bn="পেন্ডিং" data-en="Reserved">পেন্ডিং</span>: <strong id="reserved-coins">0</strong> E-Coins</p><div id="transaction-list" class="ledger-list"><p class="empty-state" data-bn="লেনদেন লোড হচ্ছে…" data-en="Loading transactions…">লেনদেন লোড হচ্ছে…</p></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-muted" id="payouts" hidden>
+      <div class="container">
+        <div class="section-heading"><span class="section-kicker" data-bn="ম্যানুয়াল পেমেন্ট" data-en="MANUAL PAYMENT">ম্যানুয়াল পেমেন্ট</span><h2 data-bn="পেআউট অনুরোধ" data-en="Payout request">পেআউট অনুরোধ</h2><p data-bn="পেমেন্ট ম্যানুয়ালি পর্যালোচনা করা হবে। PIN বা OTP চাইবে না এমন কোনো ফর্ম নয়।" data-en="Payments are reviewed manually. This form never requests a PIN or OTP.">পেমেন্ট ম্যানুয়ালি পর্যালোচনা করা হবে। PIN বা OTP চাইবে না এমন কোনো ফর্ম নয়।</p></div>
+        <div class="payout-layout">
+          <form id="payout-form" class="payout-form" novalidate>
+            <label class="auth-field"><span data-bn="পেমেন্ট মাধ্যম" data-en="Payment method">পেমেন্ট মাধ্যম</span><select name="payment_method"><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Rocket">Rocket</option></select></label>
+            <label class="auth-field"><span data-bn="অ্যাকাউন্ট নম্বর" data-en="Account number">অ্যাকাউন্ট নম্বর</span><input name="account_number" type="tel" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="01XXXXXXXXX"><span class="field-error"></span></label>
+            <label class="auth-field"><span data-bn="কয়েন পরিমাণ" data-en="Coin amount">কয়েন পরিমাণ</span><input name="coin_amount" type="number" min="1000" step="100" inputmode="numeric"><span class="field-error"></span></label>
+            <p class="payout-estimate" id="payout-estimate" data-bn="প্রয়োজন: সর্বনিম্ন ১০০০ কয়েন (১০০ কয়েন = ১ টাকা)।" data-en="Required: minimum 1,000 coins (100 coins = 1 BDT).">প্রয়োজন: সর্বনিম্ন ১০০০ কয়েন (১০০ কয়েন = ১ টাকা)।</p>
+            <button class="button button-primary" type="submit" data-bn="অনুরোধ জমা দিন" data-en="Submit request">অনুরোধ জমা দিন</button>
+            <p class="auth-message" id="payout-message" role="status" aria-live="polite" hidden></p>
+          </form>
+          <div class="payout-history"><h3 data-bn="পেআউট ইতিহাস" data-en="Payout history">পেআউট ইতিহাস</h3><div id="payout-history-list" class="ledger-list"><p class="empty-state" data-bn="পেআউট ইতিহাস লোড হচ্ছে…" data-en="Loading payout history…">পেআউট ইতিহাস লোড হচ্ছে…</p></div></div>
+        </div>
+      </div>
+    </section>
+
     <section class="section section-muted" id="how">
       <div class="container">
         <div class="section-heading">
@@ -196,7 +224,19 @@
       </div>
     </section>
 
-    <section class="section section-muted" id="faq">
+    <section class="section section-muted" id="policies">
+      <div class="container">
+        <div class="section-heading"><span class="section-kicker" data-bn="নীতি ও শর্ত" data-en="POLICIES AND TERMS">নীতি ও শর্ত</span><h2 data-bn="Privacy Policy, Terms ও Payment Rules" data-en="Privacy Policy, Terms and Payment Rules">Privacy Policy, Terms ও Payment Rules</h2></div>
+        <div class="policy-grid">
+          <article class="policy-card"><h3 data-bn="Privacy Policy" data-en="Privacy Policy">Privacy Policy</h3><p data-bn="আমরা অ্যাকাউন্ট পরিচালনা, ইমেইল যাচাই এবং যাচাইকৃত প্রোফাইল তথ্য ব্যবহার করি। পেমেন্ট PIN/OTP সংরক্ষণ বা অনুরোধ করা হয় না।" data-en="We process account data for authentication and verified profiles. Payment PINs or OTPs are never requested or stored.">আমরা অ্যাকাউন্ট পরিচালনা, ইমেইল যাচাই এবং যাচাইকৃত প্রোফাইল তথ্য ব্যবহার করি। পেমেন্ট PIN/OTP সংরক্ষণ বা অনুরোধ করা হয় না।</p></article>
+          <article class="policy-card"><h3 data-bn="Terms and Conditions" data-en="Terms and Conditions">Terms and Conditions</h3><p data-bn="এক অ্যাকাউন্টে একজন ব্যবহারকারী। ভুয়া কার্যক্রম, একাধিক অ্যাকাউন্ট বা অযাচাইকৃত দাবি বাতিল হতে পারে।" data-en="One account per person. Fake activity, duplicate accounts or unverified claims may be rejected or reversed.">এক অ্যাকাউন্টে একজন ব্যবহারকারী। ভুয়া কার্যক্রম, একাধিক অ্যাকাউন্ট বা অযাচাইকৃত দাবি বাতিল হতে পারে।</p></article>
+          <article class="policy-card"><h3 data-bn="Payment Rules" data-en="Payment Rules">Payment Rules</h3><p data-bn="Payout শুধু ম্যানুয়াল review-এর পর। Coin reserve থাকা অবস্থায় status Pending; Paid হলে চূড়ান্ত, Rejected হলে Coin refund হবে।" data-en="Payouts are manual-review only. Coins remain reserved while Pending; Paid is final and Rejected returns reserved coins.">Payout শুধু ম্যানুয়াল review-এর পর। Coin reserve থাকা অবস্থায় status Pending; Paid হলে চূড়ান্ত, Rejected হলে Coin refund হবে।</p></article>
+          <article class="policy-card"><h3 data-bn="Contact" data-en="Contact">Contact</h3><p data-bn="লেনদেন বা পেমেন্ট নিয়ে সহায়তার জন্য Request ID-সহ ইমেইল করুন।" data-en="For transaction or payment support, email with the Request or Transaction ID.">লেনদেন বা পেমেন্ট নিয়ে সহায়তার জন্য Request ID-সহ ইমেইল করুন।</p><a href="mailto:support@earnifybd.com">support@earnifybd.com</a></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
       <div class="container narrow">
         <div class="section-heading">
           <span class="section-kicker" data-bn="সাহায্য" data-en="HELP">সাহায্য</span>

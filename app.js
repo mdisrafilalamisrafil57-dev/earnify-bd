@@ -157,6 +157,8 @@
       dashboard.hidden = true;
       notificationToggle.hidden = true;
       notificationPanel.hidden = true;
+      document.querySelector("#earn-coins").hidden = true;
+      document.querySelector("#payouts").hidden = true;
       document.querySelectorAll("[data-auth].desktop-action").forEach((button) => {
         button.hidden = false;
       });
@@ -179,6 +181,7 @@
     if (supabaseClient) window.setTimeout(() => {
       void loadProfile(session);
       void loadDashboardData(session);
+      void loadPhase4Data(session);
     }, 0);
   }
 
@@ -331,10 +334,101 @@
     }
   }
 
+  async function loadPhase4Data(session) {
+    if (!supabaseClient || !session) return;
+    const phase4Section = document.querySelector("#earn-coins");
+    const payoutSection = document.querySelector("#payouts");
+    phase4Section.hidden = false;
+    payoutSection.hidden = false;
+
+    const [{ data: wallet, error: walletError }, { data: transactions, error: transactionError }] = await Promise.all([
+      supabaseClient.from("wallets").select("available_coins,reserved_coins,total_earned,total_redeemed").eq("user_id",session.user.id).single(),
+      supabaseClient.from("coin_transactions").select("transaction_id,amount,transaction_type,status,description,created_at").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(20)
+    ]);
+
+    if (!walletError && wallet) {
+      document.querySelector("#dashboard-balance").textContent = String(wallet.available_coins);
+      document.querySelector("#reserved-coins").textContent = String(wallet.reserved_coins);
+    } else {
+      document.querySelector("#dashboard-balance").textContent = "0";
+      document.querySelector("#reserved-coins").textContent = "0";
+    }
+
+    const transactionList = document.querySelector("#transaction-list");
+    if (transactionError || !transactions?.length) {
+      transactionList.innerHTML = `<p class="empty-state">${language==="bn"?"কোনো লেজার লেনদেন নেই।":"No ledger transactions yet."}</p>`;
+    } else {
+      transactionList.innerHTML = transactions.map((item) => {
+        const date = new Date(item.created_at);
+        const label = Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(language==="bn"?"bn-BD":"en-US");
+        const sign = item.amount > 0 ? "+" : "";
+        return `<div class="ledger-row"><span><strong>${escapeText(item.transaction_id)}</strong><br>${escapeText(item.description)} · ${escapeText(item.status)}</span><span>${sign}${item.amount} E-Coins<br>${label}</span></div>`;
+      }).join("");
+    }
+
+    const { data: tasks, error: taskError } = await supabaseClient
+      .from("daily_task_rules")
+      .select("task_key,title_bn,title_en,instructions_bn,instructions_en,reward_coins")
+      .eq("active",true)
+      .order("id");
+
+    const taskList = document.querySelector("#daily-task-list");
+    if (taskError || !tasks?.length) {
+      taskList.innerHTML = `<p class="empty-state">${language==="bn"?"কোনো সক্রিয় টাস্ক নেই।":"No active tasks."}</p>`;
+    } else {
+      taskList.innerHTML = tasks.map((task) => `<div class="task-row"><span><strong>${escapeText(language==="bn"?task.title_bn:task.title_en)}</strong><br>${escapeText(language==="bn"?task.instructions_bn:task.instructions_en)}<br>+${task.reward_coins} E-Coins</span><button class="button button-outline" type="button" data-task-key="${escapeText(task.task_key)}" data-bn="সম্পন্ন" data-en="Complete">${language==="bn"?"সম্পন্ন":"Complete"}</button></div>`).join("");
+      taskList.querySelectorAll("[data-task-key]").forEach((button) => {
+        button.addEventListener("click", () => completeDailyTask(button.dataset.taskKey, button));
+      });
+    }
+
+    const { data: payouts, error: payoutError } = await supabaseClient
+      .from("payout_requests")
+      .select("request_id,payment_method,account_masked,coin_amount,bdt_amount,status,admin_note,requested_at")
+      .eq("user_id",session.user.id)
+      .order("requested_at",{ascending:false})
+      .limit(20);
+    const payoutList = document.querySelector("#payout-history-list");
+    if (payoutError || !payouts?.length) {
+      payoutList.innerHTML = `<p class="empty-state">${language==="bn"?"কোনো পেআউট অনুরোধ নেই।":"No payout requests."}</p>`;
+    } else {
+      payoutList.innerHTML = payouts.map((item) => {
+        const date = new Date(item.requested_at);
+        const label = Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(language==="bn"?"bn-BD":"en-US");
+        return `<div class="payout-row"><span><strong>${escapeText(item.request_id)}</strong><br>${escapeText(item.payment_method)} · ${escapeText(item.account_masked)}<br>${escapeText(item.admin_note||"")}</span><span>${item.status}<br>${item.bdt_amount} BDT<br>${label}</span></div>`;
+      }).join("");
+    }
+  }
+
+  async function completeDailyTask(taskKey, button) {
+    if (!supabaseClient || !currentSession) return;
+    button.disabled=true;
+    try {
+      const { data,error } = await supabaseClient.rpc("complete_daily_task",{p_task_key:taskKey,p_evidence:null});
+      if (error) throw error;
+      showMessage(language==="bn"
+        ? `টাস্ক সম্পন্ন। ${data.reward} E-Coins যোগ হয়েছে।`
+        : `Task complete. ${data.reward} E-Coins were added.`, "success");
+      await loadPhase4Data(currentSession);
+      await loadDashboardData(currentSession);
+    } catch (error) {
+      showMessage(describeError(error),"error");
+    } finally {
+      button.disabled=false;
+    }
+  }
+
   function escapeText(value) {
     const element = document.createElement("div");
     element.textContent = String(value ?? "");
     return element.innerHTML;
+  }
+
+  function showPayoutMessage(message, kind) {
+    const element=document.querySelector("#payout-message");
+    element.textContent=message;
+    element.dataset.kind=kind;
+    element.hidden=false;
   }
 
   async function recordLogin(session) {
@@ -585,12 +679,94 @@
     }
     await loadDashboardData(currentSession);
   });
+  document.querySelector('[name="coin_amount"]').addEventListener("input",(event)=>{
+    const amount=Number(event.target.value);
+    const estimate=document.querySelector("#payout-estimate");
+    if (!Number.isInteger(amount)||amount<0) {
+      estimate.textContent=language==="bn"
+        ?"প্রয়োজন: সর্বনিম্ন ১০০০ কয়েন (১০০ কয়েন = ১ টাকা)।"
+        :"Required: minimum 1,000 coins (100 coins = 1 BDT).";
+      return;
+    }
+    estimate.textContent=language==="bn"
+      ?`আনুমানিক পরিমাণ: ${(amount/100).toFixed(2)} টাকা`
+      :`Estimated amount: ${(amount/100).toFixed(2)} BDT`;
+  });
+
+  document.querySelector("#daily-checkin-button").addEventListener("click", async (event) => {
+    if (!supabaseClient || !currentSession) return;
+    const button=event.currentTarget;
+    button.disabled=true;
+    try {
+      const { data,error } = await supabaseClient.rpc("daily_checkin",{p_idempotency_key:null});
+      if (error) throw error;
+      showMessage(language==="bn"
+        ? `চেক-ইন সফল। ${data.reward} E-Coins যোগ হয়েছে।`
+        : `Check-in complete. ${data.reward} E-Coins were added.`, "success");
+      await loadPhase4Data(currentSession);
+      await loadDashboardData(currentSession);
+    } catch (error) {
+      showMessage(describeError(error),"error");
+    } finally {
+      button.disabled=false;
+    }
+  });
+
+  document.querySelector("#payout-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form=event.currentTarget;
+    const account=form.elements.namedItem("account_number");
+    const coins=form.elements.namedItem("coin_amount");
+    const method=form.elements.namedItem("payment_method").value;
+    const accountError=account.closest(".auth-field").querySelector(".field-error");
+    const coinError=coins.closest(".auth-field").querySelector(".field-error");
+    const digits=account.value.replace(/[^0-9]/g,"");
+    const amount=Number(coins.value);
+    accountError.textContent=digits.length===11?"":(language==="bn"?"১১ সংখ্যার অ্যাকাউন্ট নম্বর দিন।":"Enter an 11-digit account number.");
+    coinError.textContent=Number.isInteger(amount)&&amount>=1000&&amount%100===0?"":(language==="bn"?"সর্বনিম্ন ১০০০ এবং ১০০-এর গুণিতক দিন।":"Use at least 1,000 coins in multiples of 100.");
+    account.setAttribute("aria-invalid",digits.length===11?"false":"true");
+    coins.setAttribute("aria-invalid",Number.isInteger(amount)&&amount>=1000&&amount%100===0?"false":"true");
+    if (!digits.length || digits.length!==11 || !Number.isInteger(amount)||amount<1000||amount%100!==0) {
+      (digits.length===11?coins:account).focus();
+      return;
+    }
+    if (!supabaseClient || !currentSession) {
+      showPayoutMessage(language==="bn"?"লগইন করা প্রয়োজন।":"Please sign in first.","warning");
+      return;
+    }
+    const submit=form.querySelector('button[type="submit"]');
+    submit.disabled=true;
+    try {
+      const { data,error }=await supabaseClient.rpc("request_payout",{
+        p_payment_method:method,
+        p_account:digits,
+        p_coin_amount:amount
+      });
+      if (error) throw error;
+      showPayoutMessage(language==="bn"
+        ? `${data.request_id}: Pending review। ${data.coin_amount} কয়েন সংরক্ষিত।`
+        : `${data.request_id}: Pending review. ${data.coin_amount} coins reserved.`,"success");
+      form.reset();
+      await loadPhase4Data(currentSession);
+      await loadDashboardData(currentSession);
+    } catch (error) {
+      showPayoutMessage(describeError(error),"error");
+    } finally {
+      submit.disabled=false;
+    }
+  });
   document.querySelectorAll("[data-phase-action]").forEach((button) => {
     button.addEventListener("click", () => {
-      showMessage(language === "bn"
-        ? "এই সুবিধাটি পরবর্তী ধাপে যুক্ত হবে।"
-        : "This feature will be enabled in a later phase.", "info");
-      if (!dialog.open) openAccount(currentSession ? "login" : "login");
+      const action=button.dataset.phaseAction;
+      if (action==="withdraw"||action==="wallet") {
+        document.querySelector("#payouts").scrollIntoView({behavior:"smooth",block:"start"});
+      } else if (action==="earn"||action==="checkin"||action==="tasks") {
+        document.querySelector("#earn-coins").scrollIntoView({behavior:"smooth",block:"start"});
+      } else {
+        showMessage(language==="bn"
+          ? "এই সুবিধাটি পরবর্তী ধাপে যুক্ত হবে।"
+          : "This feature will be enabled in a later phase.", "info");
+      }
     });
   });
 

@@ -2,6 +2,8 @@
 
 The first backend is Supabase (PostgreSQL, Auth, Row Level Security and server-side Edge Functions). Phase 2 adds the initial `user_profiles` migration in `supabase/migrations/`; remaining tables below are planned for later phases. The browser must never be trusted to change wallet balances or approve rewards.
 
+Phase 4 migration `20261220020000_phase4_coins_tasks_payouts.sql` adds the server-controlled coin ledger, wallets, daily check-ins, daily task rules/completions and payout requests. Balance mutations are performed only inside `security definer` RPC functions. Wallet and ledger tables do not grant INSERT/UPDATE to authenticated users, and payout review requires an `admin_users` record.
+
 ## Core tables
 
 | Table | Purpose | Important relationships / constraints |
