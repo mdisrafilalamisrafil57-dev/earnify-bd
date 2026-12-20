@@ -157,6 +157,7 @@
       dashboard.hidden = true;
       notificationToggle.hidden = true;
       notificationPanel.hidden = true;
+      document.querySelector("#admin-review").hidden = true;
       document.querySelector("#earn-coins").hidden = true;
       document.querySelector("#payouts").hidden = true;
       document.querySelectorAll("[data-auth].desktop-action").forEach((button) => {
@@ -182,6 +183,7 @@
       void loadProfile(session);
       void loadDashboardData(session);
       void loadPhase4Data(session);
+      void loadAdminReview(session);
     }, 0);
   }
 
@@ -290,6 +292,7 @@
         .from("login_history")
         .select("signed_in_at, user_agent")
         .eq("user_id", session.user.id)
+        .eq("verified", true)
         .order("signed_in_at", { ascending: false })
         .limit(10),
       supabaseClient
@@ -366,19 +369,52 @@
       }).join("");
     }
 
-    const { data: tasks, error: taskError } = await supabaseClient
+    const dateParts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Dhaka",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).formatToParts(new Date());
+    const datePart = (type) => dateParts.find((part) => part.type === type)?.value || "";
+    const today = `${datePart("year")}-${datePart("month")}-${datePart("day")}`;
+    const [{ data: tasks, error: taskError }, { data: submissions, error: submissionError }] = await Promise.all([
+      supabaseClient
       .from("daily_task_rules")
       .select("task_key,title_bn,title_en,instructions_bn,instructions_en,reward_coins")
       .eq("active",true)
-      .order("id");
+      .order("id"),
+      supabaseClient
+        .from("daily_task_completions")
+        .select("task_key,status,admin_note,created_at")
+        .eq("user_id", session.user.id)
+        .eq("task_date", today)
+        .order("created_at", { ascending: false })
+    ]);
 
     const taskList = document.querySelector("#daily-task-list");
-    if (taskError || !tasks?.length) {
+    if (taskError || submissionError) {
+      taskList.innerHTML = `<p class="empty-state">${language==="bn"?"টাস্ক লোড করা যায়নি।":"Could not load tasks."}</p>`;
+    } else if (!tasks?.length) {
       taskList.innerHTML = `<p class="empty-state">${language==="bn"?"কোনো সক্রিয় টাস্ক নেই।":"No active tasks."}</p>`;
     } else {
-      taskList.innerHTML = tasks.map((task) => `<div class="task-row"><span><strong>${escapeText(language==="bn"?task.title_bn:task.title_en)}</strong><br>${escapeText(language==="bn"?task.instructions_bn:task.instructions_en)}<br>+${task.reward_coins} E-Coins</span><button class="button button-outline" type="button" data-task-key="${escapeText(task.task_key)}" data-bn="সম্পন্ন" data-en="Complete">${language==="bn"?"সম্পন্ন":"Complete"}</button></div>`).join("");
+      const latestSubmission = new Map();
+      (submissions || []).forEach((submission) => {
+        if (!latestSubmission.has(submission.task_key)) latestSubmission.set(submission.task_key, submission);
+      });
+      taskList.innerHTML = tasks.map((task) => {
+        const submission = latestSubmission.get(task.task_key);
+        const locked = submission?.status === "pending" || submission?.status === "approved";
+        const state = submission
+          ? (submission.status === "pending"
+            ? (language === "bn" ? "পর্যালোচনাধীন" : "Under review")
+            : submission.status === "approved"
+              ? (language === "bn" ? "অনুমোদিত" : "Approved")
+              : (language === "bn" ? "প্রত্যাখ্যাত — আবার জমা দিন" : "Rejected — submit again"))
+          : "";
+        return `<div class="task-row"><span class="task-description"><strong>${escapeText(language==="bn"?task.title_bn:task.title_en)}</strong><br>${escapeText(language==="bn"?task.instructions_bn:task.instructions_en)}<br>+${task.reward_coins} E-Coins${state?`<br><small>${escapeText(state)}${submission.admin_note?`: ${escapeText(submission.admin_note)}`:""}</small>`:""}</span><div class="task-proof"><textarea data-task-evidence="${escapeText(task.task_key)}" rows="2" maxlength="2000" placeholder="${language==="bn"?"কাজের প্রমাণ লিখুন বা লিংক দিন":"Describe the proof or paste a link"}" aria-label="${language==="bn"?"কাজের প্রমাণ":"Task proof"}" ${locked?"hidden":""}></textarea><button class="button button-outline" type="button" data-task-key="${escapeText(task.task_key)}" ${locked?"hidden":""}>${language==="bn"?"প্রমাণ জমা দিন":"Submit proof"}</button></div></div>`;
+      }).join("");
       taskList.querySelectorAll("[data-task-key]").forEach((button) => {
-        button.addEventListener("click", () => completeDailyTask(button.dataset.taskKey, button));
+        button.addEventListener("click", () => submitDailyTask(button.dataset.taskKey, button));
       });
     }
 
@@ -400,15 +436,150 @@
     }
   }
 
-  async function completeDailyTask(taskKey, button) {
+  async function loadAdminReview(session) {
+    const section = document.querySelector("#admin-review");
+    if (!supabaseClient || !session) {
+      section.hidden = true;
+      return;
+    }
+
+    const { data: isAdmin, error: accessError } = await supabaseClient.rpc("is_admin");
+    if (accessError) {
+      console.error("Could not verify admin access:", accessError);
+      section.hidden = true;
+      return;
+    }
+    if (isAdmin !== true) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+
+    const [payoutResult, taskResult, auditResult] = await Promise.all([
+      supabaseClient.rpc("list_admin_payout_queue"),
+      supabaseClient.rpc("list_admin_task_queue"),
+      supabaseClient.from("admin_audit_logs")
+        .select("action,entity_type,entity_id,details,created_at")
+        .order("created_at", { ascending: false })
+        .limit(20)
+    ]);
+
+    const payoutList = document.querySelector("#admin-payout-list");
+    if (payoutResult.error) {
+      console.error("Could not load the admin payout queue:", payoutResult.error);
+      payoutList.innerHTML = `<p class="empty-state">${language==="bn"?"পেআউট কিউ লোড করা যায়নি।":"Could not load the payout queue."}</p>`;
+    } else if (!payoutResult.data?.length) {
+      payoutList.innerHTML = `<p class="empty-state">${language==="bn"?"কোনো পেন্ডিং পেআউট নেই।":"No pending payouts."}</p>`;
+    } else {
+      payoutList.innerHTML = payoutResult.data.map((item) => {
+        const destination = item.destination
+          ? escapeText(item.destination)
+          : `${language==="bn"?"শুধু আংশিক নম্বর":"Masked only"}: ${escapeText(item.account_masked)}`;
+        const paidAction = item.destination
+          ? `<button class="button button-outline" type="button" data-payout-review="Paid" data-request-id="${escapeText(item.request_id)}">${language==="bn"?"পরিশোধিত":"Mark paid"}</button>`
+          : "";
+        return `<article class="admin-review-row"><div><strong>${escapeText(item.request_id)} · ${escapeText(item.user_name)} (${escapeText(item.public_id||"")})</strong><p>${escapeText(item.payment_method)} · ${destination} · ${item.coin_amount} E-Coins / ${item.bdt_amount} BDT</p></div><textarea rows="2" maxlength="2000" data-payout-note="${escapeText(item.request_id)}" placeholder="${language==="bn"?"অ্যাডমিন নোট":"Admin note"}"></textarea><input type="text" maxlength="100" data-payout-reference="${escapeText(item.request_id)}" placeholder="${language==="bn"?"পেমেন্ট রেফারেন্স":"Payment reference"}" ${item.destination?"":"hidden"}><div class="admin-review-actions">${paidAction}<button class="button button-outline" type="button" data-payout-review="Rejected" data-request-id="${escapeText(item.request_id)}">${language==="bn"?"প্রত্যাখ্যান":"Reject"}</button></div></article>`;
+      }).join("");
+      payoutList.querySelectorAll("[data-payout-review]").forEach((button) => {
+        button.addEventListener("click", () => reviewPayout(button));
+      });
+    }
+
+    const taskList = document.querySelector("#admin-task-list");
+    if (taskResult.error) {
+      console.error("Could not load the admin task queue:", taskResult.error);
+      taskList.innerHTML = `<p class="empty-state">${language==="bn"?"টাস্ক কিউ লোড করা যায়নি।":"Could not load the task queue."}</p>`;
+    } else if (!taskResult.data?.length) {
+      taskList.innerHTML = `<p class="empty-state">${language==="bn"?"কোনো পেন্ডিং টাস্ক নেই।":"No pending task proofs."}</p>`;
+    } else {
+      taskList.innerHTML = taskResult.data.map((item) => `<article class="admin-review-row"><div><strong>${escapeText(item.user_name)} (${escapeText(item.public_id||"")}) · ${escapeText(item.task_title)}</strong><p>${escapeText(item.task_date)} · ${item.reward_coins} E-Coins</p><p class="admin-evidence">${escapeText(item.evidence)}</p></div><textarea rows="2" maxlength="2000" data-task-note="${item.completion_id}" placeholder="${language==="bn"?"অ্যাডমিন নোট":"Admin note"}"></textarea><div class="admin-review-actions"><button class="button button-outline" type="button" data-task-review="approved" data-completion-id="${item.completion_id}">${language==="bn"?"অনুমোদন":"Approve"}</button><button class="button button-outline" type="button" data-task-review="rejected" data-completion-id="${item.completion_id}">${language==="bn"?"প্রত্যাখ্যান":"Reject"}</button></div></article>`).join("");
+      taskList.querySelectorAll("[data-task-review]").forEach((button) => {
+        button.addEventListener("click", () => reviewTask(button));
+      });
+    }
+
+    const auditList = document.querySelector("#admin-audit-list");
+    if (auditResult.error) {
+      console.error("Could not load the admin audit log:", auditResult.error);
+      auditList.innerHTML = `<p class="empty-state">${language==="bn"?"অডিট লগ লোড করা যায়নি।":"Could not load the audit log."}</p>`;
+    } else if (!auditResult.data?.length) {
+      auditList.innerHTML = `<p class="empty-state">${language==="bn"?"এখনো কোনো অ্যাডমিন রিভিউ নেই।":"No admin reviews yet."}</p>`;
+    } else {
+      auditList.innerHTML = auditResult.data.map((item) => {
+        const date = new Date(item.created_at);
+        const dateLabel = Number.isNaN(date.getTime()) ? "" : date.toLocaleString(language==="bn"?"bn-BD":"en-US");
+        return `<div class="ledger-row"><span><strong>${escapeText(item.action)}</strong><br>${escapeText(item.entity_type)} · ${escapeText(item.entity_id)}<br>${escapeText(JSON.stringify(item.details))}</span><span>${dateLabel}</span></div>`;
+      }).join("");
+    }
+  }
+
+  async function reviewPayout(button) {
+    const row = button.closest(".admin-review-row");
+    const requestId = button.dataset.requestId;
+    const status = button.dataset.payoutReview;
+    const note = row.querySelector("[data-payout-note]").value.trim();
+    const referenceInput = row.querySelector("[data-payout-reference]");
+    const reference = referenceInput.value.trim();
+    if (status === "Paid" && !reference) {
+      referenceInput.focus();
+      showMessage(language==="bn"?"পরিশোধিত হিসেবে চিহ্নিত করতে পেমেন্ট রেফারেন্স দিন।":"Enter a payment reference before marking this payout paid.","warning");
+      return;
+    }
+    button.disabled = true;
+    try {
+      const { error } = await supabaseClient.rpc("review_payout", {
+        p_request_id: requestId,
+        p_status: status,
+        p_admin_note: note || null,
+        p_payment_reference: reference || null
+      });
+      if (error) throw error;
+      showAdminMessage(language==="bn"?"পেআউট পর্যালোচনা সংরক্ষিত হয়েছে।":"Payout review saved.","success");
+      await Promise.all([loadAdminReview(currentSession), loadPhase4Data(currentSession)]);
+    } catch (error) {
+      showAdminMessage(describeError(error), "error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function reviewTask(button) {
+    const completionId = Number(button.dataset.completionId);
+    const status = button.dataset.taskReview;
+    const note = button.closest(".admin-review-row").querySelector(`[data-task-note="${completionId}"]`).value.trim();
+    button.disabled = true;
+    try {
+      const { error } = await supabaseClient.rpc("review_daily_task", {
+        p_completion_id: completionId,
+        p_status: status,
+        p_admin_note: note || null
+      });
+      if (error) throw error;
+      showAdminMessage(language==="bn"?"টাস্ক পর্যালোচনা সংরক্ষিত হয়েছে।":"Task review saved.","success");
+      await Promise.all([loadAdminReview(currentSession), loadPhase4Data(currentSession)]);
+    } catch (error) {
+      showAdminMessage(describeError(error), "error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function submitDailyTask(taskKey, button) {
     if (!supabaseClient || !currentSession) return;
+    const evidence = button.closest(".task-row").querySelector("[data-task-evidence]").value.trim();
+    const evidenceInput = button.closest(".task-row").querySelector("[data-task-evidence]");
+    if (!evidence || evidence.length > 2000) {
+      evidenceInput.focus();
+      showMessage(language === "bn" ? "জমা দেওয়ার আগে কাজের প্রমাণ লিখুন।" : "Provide task proof before submitting.", "warning");
+      return;
+    }
     button.disabled=true;
     try {
-      const { data,error } = await supabaseClient.rpc("complete_daily_task",{p_task_key:taskKey,p_evidence:null});
+      const { error } = await supabaseClient.rpc("submit_daily_task",{p_task_key:taskKey,p_evidence:evidence});
       if (error) throw error;
       showMessage(language==="bn"
-        ? `টাস্ক সম্পন্ন। ${data.reward} E-Coins যোগ হয়েছে।`
-        : `Task complete. ${data.reward} E-Coins were added.`, "success");
+        ? "প্রমাণ জমা হয়েছে। অনুমোদনের পর E-Coins যোগ হবে।"
+        : "Proof submitted. E-Coins are added after approval.", "success");
       await loadPhase4Data(currentSession);
       await loadDashboardData(currentSession);
     } catch (error) {
@@ -431,17 +602,11 @@
     element.hidden=false;
   }
 
-  async function recordLogin(session) {
-    if (!supabaseClient || !session) return;
-    const { error } = await supabaseClient
-      .from("login_history")
-      .insert({
-        user_id: session.user.id,
-        signed_in_at: new Date().toISOString(),
-        user_agent: navigator.userAgent.slice(0, 500)
-      });
-    if (error) console.error("Could not record the sign-in history:", error);
-    await loadDashboardData(session);
+  function showAdminMessage(message, kind) {
+    const element = document.querySelector("#admin-review-message");
+    element.textContent = message;
+    element.dataset.kind = kind;
+    element.hidden = false;
   }
 
   async function submitAuth(event) {
@@ -492,7 +657,6 @@
         if (error) throw error;
         if (data.session) {
           renderSession(data.session);
-          await recordLogin(data.session);
           showMessage(language === "bn" ? "অ্যাকাউন্ট তৈরি হয়েছে। আপনার ইমেইল যাচাই করুন।" : "Account created. Please verify your email.", "success");
         } else {
           authMode = "login";
@@ -510,7 +674,6 @@
           return;
         }
         renderSession(data.session);
-        await recordLogin(data.session);
         showMessage(language === "bn" ? "সফলভাবে লগইন হয়েছে।" : "You are signed in.", "success");
       } else if (authMode === "reset") {
         const { error } = await client.auth.resetPasswordForEmail(email, {

@@ -211,6 +211,19 @@ h1 span { color: transparent; background: linear-gradient(110deg, var(--gold), #
 .daily-task-list, .ledger-list { max-height: 260px; overflow: auto; }
 .task-row, .ledger-row, .payout-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: .82rem; }
 .task-row button { min-height: 36px; padding-inline: 10px; }
+.task-description small { color: var(--muted); }
+.task-proof { display: grid; gap: 7px; min-width: min(230px, 42vw); }
+.task-proof textarea, .admin-review-row textarea, .admin-review-row input { width: 100%; min-height: 42px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--page); font: inherit; font-size: .8rem; }
+.task-proof textarea { min-height: 68px; resize: vertical; }
+.admin-review-section .section-heading { margin-bottom: 18px; }
+.admin-review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.admin-review-grid > article:last-child { grid-column: 1 / -1; }
+.admin-review-list { max-height: 520px; overflow: auto; }
+.admin-review-row { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); font-size: .82rem; }
+.admin-review-row p { margin: 4px 0; color: var(--muted); overflow-wrap: anywhere; }
+.admin-review-row .admin-evidence { padding: 9px; border-radius: 9px; color: var(--ink); background: var(--page); white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-review-actions .button { min-height: 36px; padding-inline: 11px; }
 .ledger-row span:last-child, .payout-row span:last-child { color: var(--muted); text-align: right; }
 .payout-layout { display: grid; grid-template-columns: minmax(280px, .9fr) 1.1fr; gap: 15px; }
 .payout-form, .payout-history { padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
@@ -226,7 +239,7 @@ h1 span { color: transparent; background: linear-gradient(110deg, var(--gold), #
   .hero-layout { gap: 30px; }
   .dashboard-grid { grid-template-columns: repeat(2, 1fr); }
   .dashboard-layout { grid-template-columns: 1fr; }
-  .phase4-grid, .policy-grid { grid-template-columns: repeat(2, 1fr); }
+  .phase4-grid, .policy-grid, .admin-review-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 700px) {
   body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
@@ -257,7 +270,8 @@ h1 span { color: transparent; background: linear-gradient(110deg, var(--gold), #
   .dashboard-grid { grid-template-columns: 1fr 1fr; }
   .dashboard-balance { grid-column: 1 / -1; }
   .quick-actions { grid-template-columns: repeat(2, 1fr); }
-  .phase4-grid, .policy-grid, .payout-layout { grid-template-columns: 1fr; }
+  .phase4-grid, .policy-grid, .payout-layout, .admin-review-grid { grid-template-columns: 1fr; }
+  .admin-review-grid > article:last-child { grid-column: auto; }
 }
 @media (max-width: 420px) {
   .container { width: calc(100% - 26px); }

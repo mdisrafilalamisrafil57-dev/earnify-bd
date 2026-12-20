@@ -1,6 +1,6 @@
 # EARNIFY BD
 
-Bengali-first responsive rewards platform. Phase 1 provides the public homepage and design system. Phase 2 adds Supabase email authentication, email verification, password recovery and a profile migration. Phase 3 adds a signed-in dashboard and account settings. Phase 4 adds server-controlled E-Coins, daily check-ins, daily tasks, and manual payout requests. Ads, referral rewards, funded reward redemption and an admin UI are not implemented yet.
+Bengali-first responsive rewards platform. Phase 1 provides the public homepage and design system. Phase 2 adds Supabase email authentication, email verification, password recovery and a profile migration. Phase 3 adds a signed-in dashboard and account settings. Phase 4 adds server-controlled E-Coins, daily check-ins, tasks and manual payout requests. Phase 5 adds admin-reviewed task proofs, restricted payout destinations, payout/task review queues, trusted login history and an audit log. Ads, referral rewards and funded reward redemption are not implemented yet.
 
 ## Project structure
 
@@ -14,7 +14,8 @@ earnify-bd/
 │   └── migrations/
 │       ├── 20261220000000_user_profiles.sql
 │       ├── 20261220010000_phase3_dashboard.sql
-│       └── 20261220020000_phase4_coins_tasks_payouts.sql
+│       ├── 20261220020000_phase4_coins_tasks_payouts.sql
+│       └── 20261220030000_phase5_admin_reviews.sql
 ├── docs/
 │   └── database-plan.md
 └── README.md
@@ -27,10 +28,12 @@ earnify-bd/
 3. In the Supabase SQL Editor, run `supabase/migrations/20261220000000_user_profiles.sql`.
 4. Run `supabase/migrations/20261220010000_phase3_dashboard.sql` for the Phase 3 dashboard tables and profile settings.
 5. Run `supabase/migrations/20261220020000_phase4_coins_tasks_payouts.sql` to create wallets, immutable ledger tables, check-in/task rules and payout functions.
-6. In **Authentication → Providers → Email**, enable email/password sign-in and require email confirmation.
-7. In **Authentication → URL Configuration**, set the local Site URL to `http://localhost:8000` and add it to the allowed redirect URLs. Add the final production origin before deployment.
-8. Configure a production SMTP provider before public launch; the default email service is rate limited.
-9. Serve the project over HTTP (not `file://`):
+6. Run `supabase/migrations/20261220030000_phase5_admin_reviews.sql` to disable self-claim task rewards, add task/payout review RPCs, restrict payout destinations and enable trusted login history.
+7. In the SQL Editor, assign the intended reviewer account an existing Auth user ID, for example: `insert into public.admin_users (user_id, role) values ('<auth-user-uuid>', 'super_admin');`. Only do this as the project owner; never grant admin roles from the browser.
+8. In **Authentication → Providers → Email**, enable email/password sign-in and require email confirmation.
+9. In **Authentication → URL Configuration**, set the local Site URL to `http://localhost:8000` and add it to the allowed redirect URLs. Add the final production origin before deployment.
+10. Configure a production SMTP provider before public launch; the default email service is rate limited.
+11. Serve the project over HTTP (not `file://`):
 
    ```sh
    python3 -m http.server 8000
@@ -47,10 +50,10 @@ The optional referral code is carried as signup metadata only; it is not validat
 - The migration creates `user_profiles`; an Auth database trigger creates each profile on signup.
 - Row Level Security restricts profile reads/updates to `auth.uid()`. Column grants prevent clients from changing generated IDs or referral codes.
 - User profile updates are limited to full name, Bangladesh mobile number, language, notification preference, privacy preference and profile picture URL.
-- Login history and notifications use user-scoped RLS. Login history creation remains client-writable in this phase and should be replaced or strengthened with trusted server hooks before an audit/compliance launch.
-- Wallet balances are never granted through table INSERT/UPDATE permissions. Use `daily_checkin`, `complete_daily_task`, `request_payout`, and `review_payout` RPCs. Only ledger and wallet RPC functions can change balances.
-- Payout account numbers are masked before storage; PINs and OTPs are never collected.
-- Payout status is `Pending`, `Paid`, or `Rejected`. Rejected requests restore reserved coins through the audited refund function.
+- Login history is read-only to clients; an Auth database trigger records sign-in timestamps and marks only those rows verified. Older client-created rows are hidden from the dashboard.
+- Wallet balances are never granted through table INSERT/UPDATE permissions. Use `daily_checkin`, `submit_daily_task`, `review_daily_task`, `request_payout`, and `review_payout` RPCs. Task submissions earn nothing until admin approval.
+- Payout history stores only a masked number in the user-visible request table. The full 11-digit destination is isolated in `payout_destinations` with no client table grants; only an admin-checked queue RPC returns it. PINs and OTPs are never collected.
+- Payout status is `Pending`, `Paid`, or `Rejected`. Rejected requests restore reserved coins, and payout/task reviews write append-only admin audit entries.
 - Review [`docs/database-plan.md`](docs/database-plan.md) for the later-phase data model and ledger/security rules.
 
 ## Phase 2 verification

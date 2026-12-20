@@ -133,6 +133,22 @@
       </div>
     </section>
 
+    <section class="section section-muted admin-review-section" id="admin-review" hidden>
+      <div class="container">
+        <div class="section-heading">
+          <span class="section-kicker" data-bn="অ্যাডমিন" data-en="ADMIN">অ্যাডমিন</span>
+          <h2 data-bn="রিভিউ কিউ" data-en="Review queue">রিভিউ কিউ</h2>
+          <p data-bn="পেআউট গন্তব্য ও কাজের প্রমাণ কেবল অনুমোদিত অ্যাডমিনরা দেখতে পারবেন।" data-en="Only authorized admins can view payout destinations and task proofs.">পেআউট গন্তব্য ও কাজের প্রমাণ কেবল অনুমোদিত অ্যাডমিনরা দেখতে পারবেন।</p>
+        </div>
+        <p class="auth-message" id="admin-review-message" role="status" aria-live="polite" hidden></p>
+        <div class="admin-review-grid">
+          <article class="earn-card"><h3 data-bn="পেআউট অনুরোধ" data-en="Payout requests">পেআউট অনুরোধ</h3><div id="admin-payout-list" class="admin-review-list"><p class="empty-state">Loading…</p></div></article>
+          <article class="earn-card"><h3 data-bn="টাস্ক প্রমাণ" data-en="Task proofs">টাস্ক প্রমাণ</h3><div id="admin-task-list" class="admin-review-list"><p class="empty-state">Loading…</p></div></article>
+          <article class="earn-card"><h3 data-bn="অ্যাডমিন অডিট লগ" data-en="Admin audit log">অ্যাডমিন অডিট লগ</h3><div id="admin-audit-list" class="ledger-list"><p class="empty-state">Loading…</p></div></article>
+        </div>
+      </div>
+    </section>
+
     <section class="section phase4-section" id="earn-coins" hidden>
       <div class="container">
         <div class="section-heading"><span class="section-kicker" data-bn="কয়েন কার্যক্রম" data-en="COIN ACTIVITIES">কয়েন কার্যক্রম</span><h2 data-bn="দৈনিক আয়" data-en="Daily earnings">দৈনিক আয়</h2></div>

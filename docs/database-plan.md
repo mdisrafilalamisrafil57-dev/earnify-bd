@@ -2,7 +2,7 @@
 
 The first backend is Supabase (PostgreSQL, Auth, Row Level Security and server-side Edge Functions). Phase 2 adds the initial `user_profiles` migration in `supabase/migrations/`; remaining tables below are planned for later phases. The browser must never be trusted to change wallet balances or approve rewards.
 
-Phase 4 migration `20261220020000_phase4_coins_tasks_payouts.sql` adds the server-controlled coin ledger, wallets, daily check-ins, daily task rules/completions and payout requests. Balance mutations are performed only inside `security definer` RPC functions. Wallet and ledger tables do not grant INSERT/UPDATE to authenticated users, and payout review requires an `admin_users` record.
+Phase 4 migration `20261220020000_phase4_coins_tasks_payouts.sql` adds the server-controlled coin ledger, wallets, daily check-ins, daily task rules/completions and payout requests. Phase 5 migration `20261220030000_phase5_admin_reviews.sql` replaces self-claimed task rewards with evidence submissions and admin approval, isolates full payout destinations from client-readable tables, restricts login-history creation to an Auth trigger, and records payout/task reviews in `admin_audit_logs`. Balance mutations are performed only inside `security definer` RPC functions. Wallet and ledger tables do not grant INSERT/UPDATE to authenticated users, and privileged review RPCs check `admin_users`.
 
 ## Core tables
 
@@ -26,23 +26,24 @@ Phase 4 migration `20261220020000_phase4_coins_tasks_payouts.sql` adds the serve
 
 ## Trust and transaction rules
 
-1. Enable Row Level Security on every user-facing table. Users can read their own profile, ledger, submissions, withdrawals and notifications; they cannot write balances, ledger rows, reward status, payment state or admin configuration.
+1. Enable Row Level Security on every user-facing table. Users can read their own profile, ledger, submissions, withdrawals and notifications; they cannot write balances, ledger rows, reward status, payment state or admin configuration. Full payout account numbers stay in `payout_destinations`, which grants no client privileges and has no client-facing policy; the admin-only queue RPC is the only browser access path.
 2. Keep the Supabase service-role key exclusively on trusted servers. Browser code uses only the public project URL and anon key with RLS enabled.
 3. Perform coin grants, reservations and refunds in database transactions through narrowly scoped server functions. Lock the wallet row, validate available balance, write the ledger entry and update the balance projection atomically.
 4. Require a unique idempotency key for every reward event. Validate check-in dates against server time and enforce the per-user daily unique constraint in the database.
-5. On withdrawal request, atomically reserve sufficient coins and create the request. Release the reservation with a compensating ledger entry on rejection; finalize payment only after an authorized admin records a provider reference.
+5. On payout request, atomically reserve sufficient coins and create the request, storing only a masked number on the user-visible request row and the full destination separately. Release the reservation with a compensating ledger entry on rejection; finalize payment only after an authorized admin records a provider reference.
 6. Only verified revenue can fund payouts or rewards. Estimated revenue is reported separately and is excluded from available budget calculations.
-7. Record privileged changes in append-only audit logs. Restrict admin mutations to server-side authorization checks and explicit roles.
+7. Record privileged changes in append-only `admin_audit_logs`. Restrict admin mutations to server-side authorization checks and explicit roles. Admins can read the audit trail; clients cannot insert, update or delete entries.
+8. Never accept browser inserts into `login_history`; the Phase 5 Auth trigger records the trusted `auth.users.last_sign_in_at` timestamp. Legacy rows remain unverified and are not displayed as verified sessions.
 8. Apply server-side validation and rate limits to registration, check-ins, task submissions, referrals and withdrawal requests. Minimize retention of payment destinations; never collect payment PINs or OTPs.
 
 ## Indexes to add with migrations
 
 - `coin_transactions (user_id, created_at desc)`
-- `task_submissions (user_id, created_at desc)` and `(task_id, status)`
+- `daily_task_completions (status, created_at desc)` and unique active `(user_id, task_key, task_date)`
 - `withdrawals (user_id, created_at desc)` and `(status, created_at)`
 - `notifications (user_id, read_at, created_at desc)`
 - `referrals (referrer_user_id, created_at desc)` and unique `referred_user_id`
-- `revenue_records (status, received_at)` and `audit_logs (actor_user_id, created_at desc)`
+- `revenue_records (status, received_at)` and `admin_audit_logs (created_at desc)`
 
 ## Backup and recovery
 
