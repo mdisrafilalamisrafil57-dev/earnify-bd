@@ -31,6 +31,7 @@
       <div class="header-actions">
         <button class="button button-outline desktop-action" type="button" data-auth="login" data-bn="লগইন" data-en="Login">লগইন</button>
         <button class="button button-primary desktop-action" type="button" data-auth="register" data-bn="রেজিস্টার" data-en="Register">রেজিস্টার</button>
+        <button class="icon-button notification-button" id="notification-toggle" type="button" aria-label="Notifications" hidden>♢<span class="notification-count" id="notification-count" hidden>0</span></button>
         <button class="icon-button" id="language-toggle" type="button" aria-label="Switch language">EN</button>
         <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch color theme"><span aria-hidden="true">☼</span></button>
         <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span aria-hidden="true">☰</span></button>
@@ -87,6 +88,47 @@
             <div class="activity-row"><span class="activity-icon purple" aria-hidden="true">↗</span><span data-bn="রেফারেল রিওয়ার্ড" data-en="Referral reward">রেফারেল রিওয়ার্ড</span><b>+100</b></div>
           </div>
           <p class="preview-disclaimer" data-bn="শুধু ভিজ্যুয়াল নমুনা — কোনো লেনদেন বা ব্যালেন্স নয়" data-en="Visual sample only — not a transaction or real balance">শুধু ভিজ্যুয়াল নমুনা — কোনো লেনদেন বা ব্যালেন্স নয়</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section dashboard-section" id="dashboard" hidden>
+      <div class="container">
+        <div class="dashboard-heading">
+          <div>
+            <span class="section-kicker" data-bn="ব্যক্তিগত ড্যাশবোর্ড" data-en="PERSONAL DASHBOARD">ব্যক্তিগত ড্যাশবোর্ড</span>
+            <h2><span data-bn="স্বাগতম" data-en="Welcome">স্বাগতম</span>, <span id="dashboard-name">—</span></h2>
+          </div>
+          <button class="icon-button" id="dashboard-notifications" type="button" aria-label="Notifications">♢<span class="notification-count" id="dashboard-notification-count" hidden>0</span></button>
+        </div>
+        <div class="dashboard-grid">
+          <article class="dashboard-balance"><span data-bn="উপলব্ধ E-Coins" data-en="Available E-Coins">উপলব্ধ E-Coins</span><strong id="dashboard-balance">0</strong><small data-bn="পরের ধাপে ওয়ালেট লেজার সংযুক্ত হবে" data-en="Wallet ledger will be connected in the next phase">পরের ধাপে ওয়ালেট লেজার সংযুক্ত হবে</small></article>
+          <article class="dashboard-stat"><span data-bn="ইউজার আইডি" data-en="User ID">ইউজার আইডি</span><strong id="dashboard-user-id">—</strong></article>
+          <article class="dashboard-stat"><span data-bn="অ্যাকাউন্টের অবস্থা" data-en="Account status">অ্যাকাউন্টের অবস্থা</span><strong id="dashboard-status">—</strong></article>
+          <article class="dashboard-stat"><span data-bn="নোটিফিকেশন" data-en="Notifications">নোটিফিকেশন</span><strong id="dashboard-notification-stat">0</strong></article>
+        </div>
+        <div class="dashboard-layout">
+          <div>
+            <h3 class="dashboard-subtitle" data-bn="দ্রুত কার্যক্রম" data-en="Quick actions">দ্রুত কার্যক্রম</h3>
+            <div class="quick-actions">
+              <button type="button" data-phase-action="earn"><span>◈</span><strong data-bn="কয়েন আয়" data-en="Earn coins">কয়েন আয়</strong></button>
+              <button type="button" data-phase-action="checkin"><span>◷</span><strong data-bn="চেক-ইন" data-en="Check-in">চেক-ইন</strong></button>
+              <button type="button" data-phase-action="ads"><span>▷</span><strong data-bn="বিজ্ঞাপন" data-en="Watch ads">বিজ্ঞাপন</strong></button>
+              <button type="button" data-phase-action="tasks"><span>▤</span><strong data-bn="টাস্ক" data-en="Tasks">টাস্ক</strong></button>
+              <button type="button" data-phase-action="refer"><span>↗</span><strong data-bn="রেফার" data-en="Refer">রেফার</strong></button>
+              <button type="button" data-phase-action="wallet"><span>▣</span><strong data-bn="ওয়ালেট" data-en="Wallet">ওয়ালেট</strong></button>
+              <button type="button" data-phase-action="withdraw"><span>⇧</span><strong data-bn="উত্তোলন" data-en="Withdraw">উত্তোলন</strong></button>
+              <button type="button" data-phase-action="history"><span>≡</span><strong data-bn="লেনদেন" data-en="History">লেনদেন</strong></button>
+            </div>
+          </div>
+          <aside class="notification-panel" id="notification-panel" hidden>
+            <div class="panel-heading"><h3 data-bn="নোটিফিকেশন" data-en="Notifications">নোটিফিকেশন</h3><button type="button" id="mark-all-read" data-bn="সব পড়া হয়েছে" data-en="Mark all read">সব পড়া হয়েছে</button></div>
+            <div id="notification-list" class="notification-list"><p class="empty-state" data-bn="কোনো নোটিফিকেশন নেই।" data-en="No notifications yet.">কোনো নোটিফিকেশন নেই।</p></div>
+          </aside>
+        </div>
+        <div class="dashboard-recent">
+          <h3 class="dashboard-subtitle" data-bn="সাম্প্রতিক লগইন" data-en="Recent sign-ins">সাম্প্রতিক লগইন</h3>
+          <div id="login-history" class="login-history"><p class="empty-state" data-bn="সাম্প্রতিক লগইন লোড হচ্ছে…" data-en="Loading recent sign-ins…">সাম্প্রতিক লগইন লোড হচ্ছে…</p></div>
         </div>
       </div>
     </section>
@@ -221,6 +263,9 @@
         <form id="profile-form" novalidate>
           <label class="auth-field"><span data-bn="পূর্ণ নাম" data-en="Full name">পূর্ণ নাম</span><input name="profile_full_name" autocomplete="name" minlength="2" maxlength="100"><span class="field-error"></span></label>
           <label class="auth-field"><span data-bn="মোবাইল নম্বর" data-en="Mobile number">মোবাইল নম্বর</span><input name="profile_mobile_number" type="tel" inputmode="numeric" autocomplete="tel" maxlength="11"><span class="field-error"></span></label>
+          <label class="auth-field"><span data-bn="ভাষা" data-en="Language">ভাষা</span><select name="profile_language"><option value="bn">বাংলা</option><option value="en">English</option></select><span class="field-error"></span></label>
+          <label class="settings-toggle"><input type="checkbox" name="profile_notifications"> <span data-bn="ইন-অ্যাপ নোটিফিকেশন" data-en="In-app notifications">ইন-অ্যাপ নোটিফিকেশন</span></label>
+          <label class="settings-toggle"><input type="checkbox" name="profile_private"> <span data-bn="লিডারবোর্ডে ব্যক্তিগত প্রোফাইল" data-en="Private leaderboard profile">লিডারবোর্ডে ব্যক্তিগত প্রোফাইল</span></label>
           <p class="profile-id" id="profile-id"></p>
           <button class="button button-primary auth-submit" type="submit" data-bn="প্রোফাইল সংরক্ষণ" data-en="Save profile">প্রোফাইল সংরক্ষণ</button>
         </form>

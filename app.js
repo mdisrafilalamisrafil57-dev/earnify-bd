@@ -17,6 +17,9 @@
   const submitButton = document.querySelector("#auth-submit");
   const closeDialog = document.querySelector("#dialog-close");
   const okayButton = document.querySelector("#dialog-ok");
+  const dashboard = document.querySelector("#dashboard");
+  const notificationToggle = document.querySelector("#notification-toggle");
+  const notificationPanel = document.querySelector("#notification-panel");
   const savedLanguage = readPreference("earnify-language");
   let language = savedLanguage === "en" ? "en" : "bn";
   const savedTheme = readPreference("earnify-theme");
@@ -150,7 +153,15 @@
     authPanel.hidden = signedIn && !showRecoveryForm;
     accountPanel.hidden = !signedIn || showRecoveryForm;
     document.querySelector("#dialog-message").hidden = signedIn;
-    if (!signedIn) return;
+    if (!signedIn) {
+      dashboard.hidden = true;
+      notificationToggle.hidden = true;
+      notificationPanel.hidden = true;
+      document.querySelectorAll("[data-auth].desktop-action").forEach((button) => {
+        button.hidden = false;
+      });
+      return;
+    }
 
     document.querySelector("#account-email").textContent = session.user.email || "";
     const verified = Boolean(session.user.email_confirmed_at);
@@ -158,7 +169,17 @@
       ? (verified ? "ইমেইল যাচাই করা হয়েছে" : "ইমেইল যাচাই এখনো বাকি")
       : (verified ? "Email verified" : "Email verification pending");
     document.querySelector("#profile-id").textContent = language === "bn" ? "ইউজার আইডি লোড হচ্ছে…" : "Loading user ID…";
-    if (supabaseClient) window.setTimeout(() => { void loadProfile(session); }, 0);
+    dashboard.hidden = false;
+    notificationToggle.hidden = false;
+    document.querySelectorAll("[data-auth]").forEach((button) => {
+      if (button.classList.contains("desktop-action")) {
+        button.hidden = true;
+      }
+    });
+    if (supabaseClient) window.setTimeout(() => {
+      void loadProfile(session);
+      void loadDashboardData(session);
+    }, 0);
   }
 
   function openAccount(action = "login") {
@@ -232,7 +253,7 @@
     if (!supabaseClient || !session) return;
     const { data, error } = await supabaseClient
       .from("user_profiles")
-      .select("public_id, full_name, mobile_number")
+      .select("public_id, full_name, mobile_number, language, notifications_enabled, private_profile, account_status, profile_picture_url")
       .eq("id", session.user.id)
       .single();
     if (error) {
@@ -242,7 +263,91 @@
     }
     profileForm.elements.namedItem("profile_full_name").value = data.full_name;
     profileForm.elements.namedItem("profile_mobile_number").value = data.mobile_number;
+    profileForm.elements.namedItem("profile_language").value = data.language || "bn";
+    profileForm.elements.namedItem("profile_notifications").checked = data.notifications_enabled !== false;
+    profileForm.elements.namedItem("profile_private").checked = data.private_profile === true;
     document.querySelector("#profile-id").textContent = `${language === "bn" ? "ইউজার আইডি" : "User ID"}: ${data.public_id}`;
+    document.querySelector("#dashboard-name").textContent = data.full_name || session.user.email || "—";
+    document.querySelector("#dashboard-user-id").textContent = data.public_id;
+    document.querySelector("#dashboard-status").textContent = data.account_status === "active"
+      ? (language === "bn" ? "সক্রিয়" : "Active")
+      : (language === "bn" ? "স্থগিত" : "Suspended");
+    if (data.language && data.language !== language) {
+      language = data.language;
+      savePreference("earnify-language", language);
+      applyLanguage();
+    }
+  }
+
+  async function loadDashboardData(session) {
+    if (!supabaseClient || !session) return;
+
+    const [{ data: history, error: historyError }, { data: notices, error: noticeError }] = await Promise.all([
+      supabaseClient
+        .from("login_history")
+        .select("signed_in_at, user_agent")
+        .eq("user_id", session.user.id)
+        .order("signed_in_at", { ascending: false })
+        .limit(10),
+      supabaseClient
+        .from("notifications")
+        .select("id, title, body, read_at, created_at")
+        .eq("user_id", session.user.id)
+        .order("created_at", { ascending: false })
+        .limit(20)
+    ]);
+
+    const historyElement = document.querySelector("#login-history");
+    if (historyError) {
+      historyElement.innerHTML = `<p class="empty-state">${language === "bn" ? "লগইন ইতিহাস লোড করা যায়নি।" : "Could not load sign-in history."}</p>`;
+    } else if (!history?.length) {
+      historyElement.innerHTML = `<p class="empty-state">${language === "bn" ? "এখনও কোনো লগইন রেকর্ড নেই।" : "No sign-in history yet."}</p>`;
+    } else {
+      historyElement.innerHTML = history.map((item) => {
+        const date = new Date(item.signed_in_at);
+        const label = Number.isNaN(date.getTime()) ? "—" : date.toLocaleString(language === "bn" ? "bn-BD" : "en-US");
+        return `<div class="login-history-row"><span>${label}</span><span>${language === "bn" ? "সঠিক সেশন" : "Verified session"}</span></div>`;
+      }).join("");
+    }
+
+    const unreadCount = noticeError ? 0 : (notices || []).filter((item) => !item.read_at).length;
+    document.querySelector("#dashboard-notification-stat").textContent = String(unreadCount);
+    document.querySelectorAll("#notification-count, #dashboard-notification-count").forEach((count) => {
+      count.textContent = String(unreadCount);
+      count.hidden = unreadCount === 0;
+    });
+
+    const notificationList = document.querySelector("#notification-list");
+    if (noticeError) {
+      notificationList.innerHTML = `<p class="empty-state">${language === "bn" ? "নোটিফিকেশন লোড করা যায়নি।" : "Could not load notifications."}</p>`;
+    } else if (!notices?.length) {
+      notificationList.innerHTML = `<p class="empty-state">${language === "bn" ? "কোনো নোটিফিকেশন নেই।" : "No notifications yet."}</p>`;
+    } else {
+      notificationList.innerHTML = notices.map((item) => {
+        const date = new Date(item.created_at);
+        const label = Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(language === "bn" ? "bn-BD" : "en-US");
+        return `<article class="notification-item" data-notification-id="${item.id}"><strong>${escapeText(item.title)}</strong><p>${escapeText(item.body)}</p><p>${label}</p></article>`;
+      }).join("");
+    }
+  }
+
+  function escapeText(value) {
+    const element = document.createElement("div");
+    element.textContent = String(value ?? "");
+    return element.innerHTML;
+  }
+
+  async function recordLogin(session) {
+    if (!supabaseClient || !session) return;
+    const { error } = await supabaseClient
+      .from("login_history")
+      .insert({
+        user_id: session.user.id,
+        signed_in_at: new Date().toISOString(),
+        user_agent: navigator.userAgent.slice(0, 500)
+      });
+    if (error) console.error("Could not record the sign-in history:", error);
+    await loadDashboardData(session);
   }
 
   async function submitAuth(event) {
@@ -293,6 +398,7 @@
         if (error) throw error;
         if (data.session) {
           renderSession(data.session);
+          await recordLogin(data.session);
           showMessage(language === "bn" ? "অ্যাকাউন্ট তৈরি হয়েছে। আপনার ইমেইল যাচাই করুন।" : "Account created. Please verify your email.", "success");
         } else {
           authMode = "login";
@@ -310,6 +416,7 @@
           return;
         }
         renderSession(data.session);
+        await recordLogin(data.session);
         showMessage(language === "bn" ? "সফলভাবে লগইন হয়েছে।" : "You are signed in.", "success");
       } else if (authMode === "reset") {
         const { error } = await client.auth.resetPasswordForEmail(email, {
@@ -347,6 +454,9 @@
     if (!client || !currentSession) return;
     const nameInput = profileForm.elements.namedItem("profile_full_name");
     const mobileInput = profileForm.elements.namedItem("profile_mobile_number");
+    const languageInput = profileForm.elements.namedItem("profile_language");
+    const notificationsInput = profileForm.elements.namedItem("profile_notifications");
+    const privateInput = profileForm.elements.namedItem("profile_private");
     const name = nameInput.value.trim();
     const mobile = mobileInput.value.trim();
     const valid = validateFields(profileForm, [
@@ -358,9 +468,20 @@
     saveButton.disabled = true;
     try {
       const { error } = await client.from("user_profiles")
-        .update({ full_name: name, mobile_number: mobile })
+        .update({
+          full_name: name,
+          mobile_number: mobile,
+          language: languageInput.value,
+          notifications_enabled: notificationsInput.checked,
+          private_profile: privateInput.checked
+        })
         .eq("id", currentSession.user.id);
       if (error) throw error;
+      if (languageInput.value !== language) {
+        language = languageInput.value;
+        savePreference("earnify-language", language);
+        applyLanguage();
+      }
       showMessage(language === "bn" ? "প্রোফাইল সংরক্ষণ হয়েছে।" : "Profile saved.", "success");
       await loadProfile(currentSession);
     } catch (error) {
@@ -442,6 +563,36 @@
   authForm.addEventListener("submit", submitAuth);
   profileForm.addEventListener("submit", updateProfile);
   document.querySelector("#sign-out").addEventListener("click", signOut);
+
+  notificationToggle.addEventListener("click", () => {
+    notificationPanel.hidden = !notificationPanel.hidden;
+  });
+  document.querySelector("#dashboard-notifications").addEventListener("click", () => {
+    notificationPanel.hidden = !notificationPanel.hidden;
+  });
+  document.querySelector("#mark-all-read").addEventListener("click", async () => {
+    if (!supabaseClient || !currentSession) return;
+    const unread = document.querySelectorAll(".notification-item");
+    if (!unread.length) return;
+    const ids = Array.from(unread).map((item) => Number(item.dataset.notificationId)).filter(Number.isFinite);
+    const { error } = await supabaseClient
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .in("id", ids);
+    if (error) {
+      showMessage(describeError(error), "error");
+      return;
+    }
+    await loadDashboardData(currentSession);
+  });
+  document.querySelectorAll("[data-phase-action]").forEach((button) => {
+    button.addEventListener("click", () => {
+      showMessage(language === "bn"
+        ? "এই সুবিধাটি পরবর্তী ধাপে যুক্ত হবে।"
+        : "This feature will be enabled in a later phase.", "info");
+      if (!dialog.open) openAccount(currentSession ? "login" : "login");
+    });
+  });
 
   function dismissDialog() {
     if (typeof dialog.close === "function" && dialog.open) dialog.close();
