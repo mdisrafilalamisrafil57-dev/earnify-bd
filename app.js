@@ -1,0 +1,501 @@
+"use strict";
+
+(() => {
+  const root = document.documentElement;
+  const languageButton = document.querySelector("#language-toggle");
+  const themeButton = document.querySelector("#theme-toggle");
+  const menuButton = document.querySelector("#menu-toggle");
+  const mobileMenu = document.querySelector("#mobile-menu");
+  const dialog = document.querySelector("#notice-dialog");
+  const dialogTitle = document.querySelector("#dialog-title");
+  const dialogMessage = document.querySelector("#dialog-message");
+  const authMessage = document.querySelector("#auth-message");
+  const authPanel = document.querySelector("#auth-panel");
+  const accountPanel = document.querySelector("#account-panel");
+  const authForm = document.querySelector("#auth-form");
+  const profileForm = document.querySelector("#profile-form");
+  const submitButton = document.querySelector("#auth-submit");
+  const closeDialog = document.querySelector("#dialog-close");
+  const okayButton = document.querySelector("#dialog-ok");
+  const savedLanguage = readPreference("earnify-language");
+  let language = savedLanguage === "en" ? "en" : "bn";
+  const savedTheme = readPreference("earnify-theme");
+  let theme = savedTheme === "light" ? "light" : "dark";
+  let authMode = "login";
+  let previousFocus = null;
+  let supabaseClient = null;
+  let currentSession = null;
+  let passwordRecovery = false;
+
+  function readPreference(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function savePreference(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      // Preferences remain usable for this page view when storage is disabled.
+    }
+  }
+
+  function translated(element) {
+    return element?.dataset[language] || "";
+  }
+
+  function applyLanguage() {
+    root.lang = language;
+    document.querySelectorAll("[data-bn][data-en]").forEach((element) => {
+      const value = translated(element);
+      if (element.matches("h1")) element.innerHTML = value;
+      else element.textContent = value;
+    });
+
+    languageButton.textContent = language === "bn" ? "EN" : "বাংলা";
+    languageButton.setAttribute("aria-label", language === "bn" ? "Switch to English" : "বাংলায় পরিবর্তন করুন");
+    closeDialog.setAttribute("aria-label", language === "bn" ? "বন্ধ করুন" : "Close");
+    document.querySelector("#current-year").textContent = new Date().getFullYear();
+    menuButton.setAttribute("aria-label", language === "bn" ? "মেনু খুলুন" : "Open menu");
+    renderAuthMode();
+    renderSession(currentSession);
+  }
+
+  function applyTheme() {
+    root.dataset.theme = theme;
+    themeButton.firstElementChild.textContent = theme === "dark" ? "☼" : "☾";
+    themeButton.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#090711" : "#f7f6fb";
+  }
+
+  function showMessage(message, kind = "info") {
+    authMessage.textContent = message;
+    authMessage.dataset.kind = kind;
+    authMessage.hidden = false;
+  }
+
+  function clearMessage() {
+    authMessage.textContent = "";
+    authMessage.hidden = true;
+    delete authMessage.dataset.kind;
+  }
+
+  function setFieldError(input, message = "") {
+    const error = input.closest(".auth-field")?.querySelector(".field-error");
+    if (error) error.textContent = message;
+    input.setAttribute("aria-invalid", message ? "true" : "false");
+  }
+
+  function clearFieldErrors(form) {
+    form.querySelectorAll(".auth-field input").forEach((input) => setFieldError(input));
+  }
+
+  function validateFields(form, names) {
+    let firstInvalid = null;
+    for (const [name, valid, message] of names) {
+      const input = form.elements.namedItem(name);
+      setFieldError(input, valid ? "" : message);
+      if (!valid && !firstInvalid) firstInvalid = input;
+    }
+    if (firstInvalid) firstInvalid.focus();
+    return !firstInvalid;
+  }
+
+  function renderAuthMode() {
+    const showRecoveryForm = Boolean(currentSession) && authMode === "recovery";
+    const loginTab = document.querySelector("#tab-login");
+    const registerTab = document.querySelector("#tab-register");
+    loginTab.classList.toggle("selected", authMode === "login");
+    registerTab.classList.toggle("selected", authMode === "register");
+    loginTab.setAttribute("aria-selected", String(authMode === "login"));
+    registerTab.setAttribute("aria-selected", String(authMode === "register"));
+    document.querySelectorAll(".field-register").forEach((field) => {
+      field.hidden = authMode !== "register";
+    });
+    document.querySelectorAll(".field-password").forEach((field) => {
+      field.hidden = authMode === "reset";
+    });
+    document.querySelectorAll(".field-confirm").forEach((field) => {
+      field.hidden = authMode !== "register" && authMode !== "recovery";
+    });
+    document.querySelectorAll(".field-email").forEach((field) => {
+      field.hidden = authMode === "recovery";
+    });
+    document.querySelector("#tab-login").hidden = authMode === "reset" || authMode === "recovery";
+    document.querySelector("#tab-register").hidden = authMode === "reset" || authMode === "recovery";
+    document.querySelector("#forgot-password").hidden = authMode !== "login";
+    document.querySelector("#dialog-message").hidden = Boolean(currentSession);
+    authPanel.hidden = Boolean(currentSession) && !showRecoveryForm;
+    accountPanel.hidden = !currentSession || showRecoveryForm;
+
+    const email = authForm.elements.namedItem("email");
+    const password = authForm.elements.namedItem("password");
+    const confirmation = authForm.elements.namedItem("password_confirm");
+    email.required = authMode !== "recovery";
+    password.required = authMode !== "reset";
+    confirmation.required = authMode === "register" || authMode === "recovery";
+    password.autocomplete = authMode === "register" || authMode === "recovery" ? "new-password" : "current-password";
+    submitButton.textContent = language === "bn"
+      ? ({ login: "লগইন", register: "অ্যাকাউন্ট তৈরি করুন", reset: "রিসেট লিংক পাঠান", recovery: "নতুন পাসওয়ার্ড সংরক্ষণ" }[authMode])
+      : ({ login: "Log in", register: "Create account", reset: "Send reset link", recovery: "Save new password" }[authMode]);
+  }
+
+  function renderSession(session) {
+    currentSession = session;
+    const signedIn = Boolean(session);
+    const showRecoveryForm = signedIn && authMode === "recovery";
+    authPanel.hidden = signedIn && !showRecoveryForm;
+    accountPanel.hidden = !signedIn || showRecoveryForm;
+    document.querySelector("#dialog-message").hidden = signedIn;
+    if (!signedIn) return;
+
+    document.querySelector("#account-email").textContent = session.user.email || "";
+    const verified = Boolean(session.user.email_confirmed_at);
+    document.querySelector("#verification-status").textContent = language === "bn"
+      ? (verified ? "ইমেইল যাচাই করা হয়েছে" : "ইমেইল যাচাই এখনো বাকি")
+      : (verified ? "Email verified" : "Email verification pending");
+    document.querySelector("#profile-id").textContent = language === "bn" ? "ইউজার আইডি লোড হচ্ছে…" : "Loading user ID…";
+    if (supabaseClient) window.setTimeout(() => { void loadProfile(session); }, 0);
+  }
+
+  function openAccount(action = "login") {
+    previousFocus = document.activeElement;
+    clearMessage();
+    clearFieldErrors(authForm);
+    if (passwordRecovery && currentSession) authMode = "recovery";
+    else authMode = currentSession ? "login" : action;
+    dialogTitle.textContent = currentSession
+      ? (language === "bn" ? "আপনার প্রোফাইল" : "Your profile")
+      : (language === "bn" ? "আপনার অ্যাকাউন্ট" : "Your account");
+    dialogMessage.textContent = language === "bn"
+      ? "ইমেইল দিয়ে নিবন্ধন বা লগইন করুন।"
+      : "Register or log in with your email.";
+    renderAuthMode();
+    if (typeof dialog.showModal === "function" && !dialog.open) dialog.showModal();
+    else dialog.setAttribute("open", "");
+    (currentSession
+      ? document.querySelector("#profile-form input")
+      : authForm.querySelector(".auth-field:not([hidden]) input"))?.focus();
+  }
+
+  function getClient() {
+    if (supabaseClient) return supabaseClient;
+    const config = window.EARNIFY_CONFIG;
+    const sdk = window.supabase;
+    if (!sdk?.createClient) return null;
+    if (!config?.supabaseUrl || !config?.supabaseAnonKey) return null;
+    try {
+      supabaseClient = sdk.createClient(config.supabaseUrl, config.supabaseAnonKey, {
+        auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+      });
+    } catch (error) {
+      console.error("Earnify Supabase configuration is invalid:", error);
+      return null;
+    }
+    return supabaseClient;
+  }
+
+  function describeError(error) {
+    console.error("Earnify account request failed:", error);
+    const message = error?.message || "";
+    if (/invalid login credentials/i.test(message)) {
+      return language === "bn" ? "ইমেইল বা পাসওয়ার্ড সঠিক নয়।" : "Email or password is incorrect.";
+    }
+    if (/email not confirmed/i.test(message)) {
+      return language === "bn" ? "লগইন করার আগে ইমেইল যাচাই করুন।" : "Verify your email before logging in.";
+    }
+    if (/already registered|already been registered/i.test(message)) {
+      return language === "bn" ? "এই ইমেইল দিয়ে আগে থেকেই অ্যাকাউন্ট আছে। লগইন করুন।" : "An account already uses this email. Please log in.";
+    }
+    if (/duplicate key|unique constraint/i.test(message)) {
+      return language === "bn" ? "এই মোবাইল নম্বরটি আগে থেকেই নিবন্ধিত।" : "This mobile number is already registered.";
+    }
+    if (/fetch|network|failed to send/i.test(message)) {
+      return language === "bn" ? "সার্ভারে সংযোগ করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।" : "Could not reach the service. Check your connection and try again.";
+    }
+    return message || (language === "bn" ? "অনুরোধটি সম্পন্ন হয়নি। আবার চেষ্টা করুন।" : "The request could not be completed. Please try again.");
+  }
+
+  function configured() {
+    const client = getClient();
+    if (client) return client;
+    showMessage(language === "bn"
+      ? "Supabase এখনো কনফিগার করা হয়নি। README-এর সেটআপ ধাপ সম্পন্ন করে আবার চেষ্টা করুন।"
+      : "Supabase is not configured yet. Complete the setup steps in README and try again.", "warning");
+    return null;
+  }
+
+  async function loadProfile(session) {
+    if (!supabaseClient || !session) return;
+    const { data, error } = await supabaseClient
+      .from("user_profiles")
+      .select("public_id, full_name, mobile_number")
+      .eq("id", session.user.id)
+      .single();
+    if (error) {
+      showMessage(describeError(error), "error");
+      document.querySelector("#profile-id").textContent = "";
+      return;
+    }
+    profileForm.elements.namedItem("profile_full_name").value = data.full_name;
+    profileForm.elements.namedItem("profile_mobile_number").value = data.mobile_number;
+    document.querySelector("#profile-id").textContent = `${language === "bn" ? "ইউজার আইডি" : "User ID"}: ${data.public_id}`;
+  }
+
+  async function submitAuth(event) {
+    event.preventDefault();
+    clearMessage();
+    clearFieldErrors(authForm);
+    const client = configured();
+    if (!client) return;
+
+    const emailInput = authForm.elements.namedItem("email");
+    const passwordInput = authForm.elements.namedItem("password");
+    const confirmInput = authForm.elements.namedItem("password_confirm");
+    const fullName = authForm.elements.namedItem("full_name").value.trim();
+    const mobile = authForm.elements.namedItem("mobile_number").value.trim();
+    const referralCode = authForm.elements.namedItem("referral_code").value.trim();
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.length <= 254;
+
+    const validations = [];
+    if (authMode !== "recovery") {
+      validations.push(["email", emailValid, language === "bn" ? "সঠিক ইমেইল ঠিকানা লিখুন।" : "Enter a valid email address."]);
+    }
+    if (authMode === "register") {
+      validations.push(["full_name", fullName.length >= 2 && fullName.length <= 100, language === "bn" ? "পূর্ণ নাম ২–১০০ অক্ষরের মধ্যে লিখুন।" : "Enter a full name between 2 and 100 characters."]);
+      validations.push(["mobile_number", /^01[3-9]\d{8}$/.test(mobile), language === "bn" ? "১১ সংখ্যার সঠিক বাংলাদেশি মোবাইল নম্বর লিখুন।" : "Enter a valid 11-digit Bangladesh mobile number."]);
+      validations.push(["referral_code", /^[A-Za-z0-9]{0,16}$/.test(referralCode), language === "bn" ? "রেফারেল কোডে শুধু অক্ষর ও সংখ্যা থাকতে পারে।" : "Referral codes may contain only letters and numbers."]);
+    }
+    if (authMode === "login" || authMode === "register") {
+      validations.push(["password", password.length >= 8 && password.length <= 128, language === "bn" ? "পাসওয়ার্ড ৮–১২৮ অক্ষরের হতে হবে।" : "Password must be 8–128 characters."]);
+    }
+    if (authMode === "register" || authMode === "recovery") {
+      validations.push(["password_confirm", confirmInput.value === password && password.length >= 8, language === "bn" ? "পাসওয়ার্ড দুটি মিলছে না বা খুব ছোট।" : "Passwords do not match or are too short."]);
+    }
+    if (!validateFields(authForm, validations)) return;
+
+    submitButton.disabled = true;
+    try {
+      if (authMode === "register") {
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: new URL(window.location.pathname, window.location.origin).toString(),
+            data: { full_name: fullName, mobile_number: mobile, referral_code: referralCode || null }
+          }
+        });
+        if (error) throw error;
+        if (data.session) {
+          renderSession(data.session);
+          showMessage(language === "bn" ? "অ্যাকাউন্ট তৈরি হয়েছে। আপনার ইমেইল যাচাই করুন।" : "Account created. Please verify your email.", "success");
+        } else {
+          authMode = "login";
+          renderAuthMode();
+          showMessage(language === "bn"
+            ? "নিবন্ধন অনুরোধ পেয়েছি। লগইনের আগে আপনার ইনবক্সে পাঠানো যাচাই লিংকে ক্লিক করুন।"
+            : "Registration received. Click the verification link sent to your inbox before logging in.", "success");
+        }
+      } else if (authMode === "login") {
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        if (!data.user.email_confirmed_at) {
+          await client.auth.signOut();
+          showMessage(language === "bn" ? "লগইন করার আগে ইমেইল যাচাই করুন।" : "Verify your email before logging in.", "warning");
+          return;
+        }
+        renderSession(data.session);
+        showMessage(language === "bn" ? "সফলভাবে লগইন হয়েছে।" : "You are signed in.", "success");
+      } else if (authMode === "reset") {
+        const { error } = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: new URL(window.location.pathname, window.location.origin).toString()
+        });
+        if (error) throw error;
+        authMode = "login";
+        renderAuthMode();
+        showMessage(language === "bn" ? "যদি এই ইমেইলে অ্যাকাউন্ট থাকে, পাসওয়ার্ড রিসেটের নির্দেশ পাঠানো হয়েছে।" : "If an account exists for this email, password reset instructions have been sent.", "success");
+      } else if (authMode === "recovery") {
+        const { error } = await client.auth.updateUser({ password });
+        if (error) throw error;
+        const { error: signOutError } = await client.auth.signOut();
+        if (signOutError) throw signOutError;
+        passwordRecovery = false;
+        authMode = "login";
+        renderSession(null);
+        renderAuthMode();
+        showMessage(language === "bn" ? "পাসওয়ার্ড পরিবর্তন হয়েছে। এখন নতুন পাসওয়ার্ড দিয়ে লগইন করুন।" : "Password updated. Log in with your new password.", "success");
+      }
+    } catch (error) {
+      showMessage(describeError(error), "error");
+    } finally {
+      submitButton.disabled = false;
+      passwordInput.value = "";
+      confirmInput.value = "";
+    }
+  }
+
+  async function updateProfile(event) {
+    event.preventDefault();
+    clearMessage();
+    clearFieldErrors(profileForm);
+    const client = configured();
+    if (!client || !currentSession) return;
+    const nameInput = profileForm.elements.namedItem("profile_full_name");
+    const mobileInput = profileForm.elements.namedItem("profile_mobile_number");
+    const name = nameInput.value.trim();
+    const mobile = mobileInput.value.trim();
+    const valid = validateFields(profileForm, [
+      ["profile_full_name", name.length >= 2 && name.length <= 100, language === "bn" ? "পূর্ণ নাম ২–১০০ অক্ষরের মধ্যে লিখুন।" : "Enter a full name between 2 and 100 characters."],
+      ["profile_mobile_number", /^01[3-9]\d{8}$/.test(mobile), language === "bn" ? "১১ সংখ্যার সঠিক বাংলাদেশি মোবাইল নম্বর লিখুন।" : "Enter a valid 11-digit Bangladesh mobile number."]
+    ]);
+    if (!valid) return;
+    const saveButton = profileForm.querySelector('button[type="submit"]');
+    saveButton.disabled = true;
+    try {
+      const { error } = await client.from("user_profiles")
+        .update({ full_name: name, mobile_number: mobile })
+        .eq("id", currentSession.user.id);
+      if (error) throw error;
+      showMessage(language === "bn" ? "প্রোফাইল সংরক্ষণ হয়েছে।" : "Profile saved.", "success");
+      await loadProfile(currentSession);
+    } catch (error) {
+      showMessage(describeError(error), "error");
+    } finally {
+      saveButton.disabled = false;
+    }
+  }
+
+  async function signOut() {
+    const client = configured();
+    if (!client) return;
+    const button = document.querySelector("#sign-out");
+    button.disabled = true;
+    try {
+      const { error } = await client.auth.signOut();
+      if (error) throw error;
+      renderSession(null);
+      authMode = "login";
+      clearMessage();
+      renderAuthMode();
+      dialog.close();
+    } catch (error) {
+      showMessage(describeError(error), "error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  languageButton.addEventListener("click", () => {
+    language = language === "bn" ? "en" : "bn";
+    savePreference("earnify-language", language);
+    applyLanguage();
+  });
+
+  themeButton.addEventListener("click", () => {
+    theme = theme === "dark" ? "light" : "dark";
+    savePreference("earnify-theme", theme);
+    applyTheme();
+  });
+
+  menuButton.addEventListener("click", () => {
+    const isExpanded = menuButton.getAttribute("aria-expanded") === "true";
+    menuButton.setAttribute("aria-expanded", String(!isExpanded));
+    menuButton.setAttribute("aria-label", language === "bn"
+      ? (isExpanded ? "মেনু খুলুন" : "মেনু বন্ধ করুন")
+      : (isExpanded ? "Open menu" : "Close menu"));
+    mobileMenu.hidden = isExpanded;
+    menuButton.firstElementChild.textContent = isExpanded ? "☰" : "×";
+  });
+
+  mobileMenu.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+      mobileMenu.hidden = true;
+      menuButton.setAttribute("aria-expanded", "false");
+      menuButton.firstElementChild.textContent = "☰";
+    });
+  });
+
+  document.querySelectorAll("[data-auth]").forEach((button) => {
+    button.addEventListener("click", () => {
+      mobileMenu.hidden = true;
+      menuButton.setAttribute("aria-expanded", "false");
+      menuButton.firstElementChild.textContent = "☰";
+      openAccount(button.dataset.auth);
+    });
+  });
+
+  document.querySelector("#tab-login").addEventListener("click", () => {
+    authMode = "login"; clearMessage(); clearFieldErrors(authForm); renderAuthMode();
+  });
+  document.querySelector("#tab-register").addEventListener("click", () => {
+    authMode = "register"; clearMessage(); clearFieldErrors(authForm); renderAuthMode();
+  });
+  document.querySelector("#forgot-password").addEventListener("click", () => {
+    authMode = "reset"; clearMessage(); clearFieldErrors(authForm); renderAuthMode();
+    authForm.elements.namedItem("email").focus();
+  });
+  authForm.addEventListener("submit", submitAuth);
+  profileForm.addEventListener("submit", updateProfile);
+  document.querySelector("#sign-out").addEventListener("click", signOut);
+
+  function dismissDialog() {
+    if (typeof dialog.close === "function" && dialog.open) dialog.close();
+    else dialog.removeAttribute("open");
+    if (previousFocus && typeof previousFocus.focus === "function") previousFocus.focus();
+  }
+
+  closeDialog.addEventListener("click", dismissDialog);
+  okayButton.addEventListener("click", dismissDialog);
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dismissDialog();
+  });
+  dialog.addEventListener("close", () => {
+    if (passwordRecovery) {
+      const url = new URL(window.location.href);
+      url.hash = "";
+      url.searchParams.delete("code");
+      window.history.replaceState({}, "", url.toString());
+    }
+  });
+
+  applyLanguage();
+  applyTheme();
+  document.querySelector("#dialog-message").textContent = language === "bn"
+    ? "ইমেইল দিয়ে নিবন্ধন বা লগইন করুন।"
+    : "Register or log in with your email.";
+
+  const client = getClient();
+  if (client) {
+    client.auth.onAuthStateChange((event, session) => {
+      currentSession = session;
+      renderSession(session);
+      if (event === "PASSWORD_RECOVERY") {
+        passwordRecovery = true;
+        authMode = "recovery";
+        openAccount("login");
+        showMessage(language === "bn" ? "নতুন পাসওয়ার্ড সেট করুন।" : "Set a new password.", "info");
+      } else if (event === "SIGNED_OUT") {
+        passwordRecovery = false;
+        renderSession(null);
+      }
+    });
+    client.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error("Could not restore the Earnify session:", error);
+        return;
+      }
+      renderSession(data.session);
+      if (window.location.hash.includes("type=recovery")) {
+        passwordRecovery = true;
+        authMode = "recovery";
+        openAccount("login");
+        showMessage(language === "bn" ? "নতুন পাসওয়ার্ড সেট করুন।" : "Set a new password.", "info");
+      }
+    }).catch((error) => console.error("Could not restore the Earnify session:", error));
+  }
+})();

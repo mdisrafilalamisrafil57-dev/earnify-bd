@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="bn" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090711">
+  <meta name="description" content="যোগ্য কার্যক্রম সম্পন্ন করুন, E-Coins সংগ্রহ করুন এবং উপলব্ধ রিওয়ার্ড রিডিম করুন।">
+  <title>Earnify BD — E-Coins রিওয়ার্ড প্ল্যাটফর্ম</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+  <script defer src="supabase-config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="brand" href="#home" aria-label="Earnify BD home">
+        <span class="brand-mark" aria-hidden="true">E</span><span>Earnify <b>BD</b></span>
+      </a>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <a href="#home" data-bn="হোম" data-en="Home">হোম</a>
+        <a href="#how" data-bn="কীভাবে কাজ করে" data-en="How it works">কীভাবে কাজ করে</a>
+        <a href="#rewards" data-bn="রিওয়ার্ড" data-en="Rewards">রিওয়ার্ড</a>
+        <a href="#about" data-bn="আমাদের সম্পর্কে" data-en="About">আমাদের সম্পর্কে</a>
+        <a href="#contact" data-bn="যোগাযোগ" data-en="Contact">যোগাযোগ</a>
+      </nav>
+      <div class="header-actions">
+        <button class="button button-outline desktop-action" type="button" data-auth="login" data-bn="লগইন" data-en="Login">লগইন</button>
+        <button class="button button-primary desktop-action" type="button" data-auth="register" data-bn="রেজিস্টার" data-en="Register">রেজিস্টার</button>
+        <button class="icon-button" id="language-toggle" type="button" aria-label="Switch language">EN</button>
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch color theme"><span aria-hidden="true">☼</span></button>
+        <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span aria-hidden="true">☰</span></button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile navigation" hidden>
+      <a href="#home" data-bn="হোম" data-en="Home">হোম</a>
+      <a href="#how" data-bn="কীভাবে কাজ করে" data-en="How it works">কীভাবে কাজ করে</a>
+      <a href="#rewards" data-bn="রিওয়ার্ড" data-en="Rewards">রিওয়ার্ড</a>
+      <a href="#about" data-bn="আমাদের সম্পর্কে" data-en="About">আমাদের সম্পর্কে</a>
+      <a href="#contact" data-bn="যোগাযোগ" data-en="Contact">যোগাযোগ</a>
+      <div class="mobile-menu-actions">
+        <button class="button button-outline" type="button" data-auth="login" data-bn="লগইন" data-en="Login">লগইন</button>
+        <button class="button button-primary" type="button" data-auth="register" data-bn="রেজিস্টার" data-en="Register">রেজিস্টার</button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero section" id="home">
+      <div class="hero-glow hero-glow-purple" aria-hidden="true"></div>
+      <div class="hero-glow hero-glow-blue" aria-hidden="true"></div>
+      <div class="container hero-layout">
+        <div class="hero-copy">
+          <span class="eyebrow"><span class="status-dot"></span><span data-bn="বাংলাদেশের জন্য রিওয়ার্ড প্ল্যাটফর্ম" data-en="A rewards platform for Bangladesh">বাংলাদেশের জন্য রিওয়ার্ড প্ল্যাটফর্ম</span></span>
+          <h1 data-bn="Earnify BD-তে <span>রিওয়ার্ড অর্জন</span> করুন" data-en="Earn <span>rewards</span> with Earnify BD">Earnify BD-তে <span>রিওয়ার্ড অর্জন</span> করুন</h1>
+          <p class="hero-description" data-bn="যোগ্য কার্যক্রম সম্পন্ন করুন, E-Coins সংগ্রহ করুন এবং উপলব্ধ রিওয়ার্ড রিডিম করুন।" data-en="Complete eligible activities, collect E-Coins, and redeem rewards that are actually available.">যোগ্য কার্যক্রম সম্পন্ন করুন, E-Coins সংগ্রহ করুন এবং উপলব্ধ রিওয়ার্ড রিডিম করুন।</p>
+          <div class="hero-actions">
+            <button class="button button-primary button-large" type="button" data-auth="register" data-bn="শুরু করুন" data-en="Get started">শুরু করুন <span aria-hidden="true">↗</span></button>
+            <button class="button button-outline button-large" type="button" data-auth="login" data-bn="এখনই লগইন করুন" data-en="Login now">এখনই লগইন করুন</button>
+          </div>
+          <p class="microcopy" data-bn="নিরাপদ ইমেইল যাচাইসহ অ্যাকাউন্ট ব্যবস্থা।" data-en="Secure account access with email verification.">নিরাপদ ইমেইল যাচাইসহ অ্যাকাউন্ট ব্যবস্থা।</p>
+        </div>
+        <div class="dashboard-preview" aria-label="Illustrative dashboard preview, not live account data">
+          <div class="floating-coin coin-large" aria-hidden="true">E</div>
+          <div class="floating-coin coin-small" aria-hidden="true">E</div>
+          <div class="preview-card">
+            <div class="preview-heading">
+              <span class="preview-caption" data-bn="ড্যাশবোর্ডের নমুনা · আসল তথ্য নয়" data-en="Dashboard preview · not live data">ড্যাশবোর্ডের নমুনা · আসল তথ্য নয়</span>
+              <span class="preview-menu" aria-hidden="true">•••</span>
+            </div>
+            <div class="balance-card">
+              <span data-bn="নমুনা উপলব্ধ ব্যালেন্স" data-en="Sample available balance">নমুনা উপলব্ধ ব্যালেন্স</span>
+              <strong>1,250 <small>E-Coins</small></strong>
+              <span class="balance-trend">✦ <span data-bn="যাচাইকৃত কার্যক্রমে সংগ্রহ করুন" data-en="Earn through verified activity">যাচাইকৃত কার্যক্রমে সংগ্রহ করুন</span></span>
+            </div>
+            <div class="preview-stats">
+              <div><strong>+35</strong><span data-bn="আজকের আয়" data-en="Earned today">আজকের আয়</span></div>
+              <div><strong>03</strong><span data-bn="রেফারেল" data-en="Referrals">রেফারেল</span></div>
+              <div><strong>200</strong><span data-bn="পর্যালোচনাধীন" data-en="In review">পর্যালোচনাধীন</span></div>
+            </div>
+            <div class="activity-row"><span class="activity-icon" aria-hidden="true">✓</span><span data-bn="দৈনিক চেক-ইন · দিন ৩" data-en="Daily check-in · Day 3">দৈনিক চেক-ইন · দিন ৩</span><b>+15</b></div>
+            <div class="activity-row"><span class="activity-icon blue" aria-hidden="true">▤</span><span data-bn="টাস্ক অনুমোদিত" data-en="Task approved">টাস্ক অনুমোদিত</span><b>+20</b></div>
+            <div class="activity-row"><span class="activity-icon purple" aria-hidden="true">↗</span><span data-bn="রেফারেল রিওয়ার্ড" data-en="Referral reward">রেফারেল রিওয়ার্ড</span><b>+100</b></div>
+          </div>
+          <p class="preview-disclaimer" data-bn="শুধু ভিজ্যুয়াল নমুনা — কোনো লেনদেন বা ব্যালেন্স নয়" data-en="Visual sample only — not a transaction or real balance">শুধু ভিজ্যুয়াল নমুনা — কোনো লেনদেন বা ব্যালেন্স নয়</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-muted" id="how">
+      <div class="container">
+        <div class="section-heading">
+          <span class="section-kicker" data-bn="শুরু করা সহজ" data-en="SIMPLE TO START">শুরু করা সহজ</span>
+          <h2 data-bn="Earnify কীভাবে কাজ করে" data-en="How Earnify works">Earnify কীভাবে কাজ করে</h2>
+          <p data-bn="চারটি পরিষ্কার ধাপ। কার্যক্রম যাচাই না হওয়া পর্যন্ত কোনো কয়েন ওয়ালেটে যোগ হয় না।" data-en="Four clear steps. Coins are not added to a wallet until activity is verified.">চারটি পরিষ্কার ধাপ। কার্যক্রম যাচাই না হওয়া পর্যন্ত কোনো কয়েন ওয়ালেটে যোগ হয় না।</p>
+        </div>
+        <div class="card-grid four-columns">
+          <article class="info-card"><span class="step-number">01</span><div class="feature-icon">◎</div><h3 data-bn="অ্যাকাউন্ট খুলুন" data-en="Create an account">অ্যাকাউন্ট খুলুন</h3><p data-bn="ইমেইল ও মোবাইল নম্বর দিয়ে নিবন্ধন করুন এবং ইমেইল যাচাই করুন।" data-en="Register with your email and mobile number, then verify your email.">ইমেইল ও মোবাইল নম্বর দিয়ে নিবন্ধন করুন এবং ইমেইল যাচাই করুন।</p></article>
+          <article class="info-card"><span class="step-number">02</span><div class="feature-icon">⌁</div><h3 data-bn="যোগ্য কাজ বেছে নিন" data-en="Choose an eligible activity">যোগ্য কাজ বেছে নিন</h3><p data-bn="চেক-ইন, যাচাইকৃত টাস্ক ও অন্যান্য অনুমোদিত কার্যক্রম সম্পন্ন করুন।" data-en="Complete check-ins, verified tasks and other approved activities.">চেক-ইন, যাচাইকৃত টাস্ক ও অন্যান্য অনুমোদিত কার্যক্রম সম্পন্ন করুন।</p></article>
+          <article class="info-card"><span class="step-number">03</span><div class="feature-icon">◈</div><h3 data-bn="E-Coins সংগ্রহ করুন" data-en="Collect E-Coins">E-Coins সংগ্রহ করুন</h3><p data-bn="যাচাইয়ের পর সার্ভারে সংরক্ষিত লেজারে কয়েন যোগ হয়।" data-en="After verification, coins are recorded in a server-managed ledger.">যাচাইয়ের পর সার্ভারে সংরক্ষিত লেজারে কয়েন যোগ হয়।</p></article>
+          <article class="info-card"><span class="step-number">04</span><div class="feature-icon">✧</div><h3 data-bn="উপলব্ধ রিওয়ার্ড নিন" data-en="Redeem an available reward">উপলব্ধ রিওয়ার্ড নিন</h3><p data-bn="তহবিলযুক্ত রিওয়ার্ডে অনুরোধ করুন; পর্যালোচনার পর প্রক্রিয়া করা হয়।" data-en="Request a funded reward; requests are processed after review.">তহবিলযুক্ত রিওয়ার্ডে অনুরোধ করুন; পর্যালোচনার পর প্রক্রিয়া করা হয়।</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="earn">
+      <div class="container">
+        <div class="section-heading">
+          <span class="section-kicker" data-bn="যাচাইকৃত কার্যক্রম" data-en="VERIFIED ACTIVITIES">যাচাইকৃত কার্যক্রম</span>
+          <h2 data-bn="কয়েন আয়ের উপায়" data-en="Ways to earn coins">কয়েন আয়ের উপায়</h2>
+          <p data-bn="শুধু আসল, যাচাইকৃত কার্যক্রমের জন্য E-Coins দেওয়া হয়।" data-en="E-Coins are awarded only for real, verified activity.">শুধু আসল, যাচাইকৃত কার্যক্রমের জন্য E-Coins দেওয়া হয়।</p>
+        </div>
+        <div class="card-grid four-columns">
+          <article class="info-card"><div class="feature-icon">◷</div><h3 data-bn="দৈনিক চেক-ইন" data-en="Daily check-in">দৈনিক চেক-ইন</h3><p data-bn="প্রতিদিন একবার সার্ভারের সময় অনুযায়ী চেক-ইন বোনাস।" data-en="A check-in bonus once per day, validated against server time.">প্রতিদিন একবার সার্ভারের সময় অনুযায়ী চেক-ইন বোনাস।</p><span class="status-label" data-bn="পরবর্তী পর্যায়ে" data-en="Planned for a later phase">পরবর্তী পর্যায়ে</span></article>
+          <article class="info-card"><div class="feature-icon">▤</div><h3 data-bn="যাচাইকৃত টাস্ক" data-en="Verified tasks">যাচাইকৃত টাস্ক</h3><p data-bn="নির্দেশনা অনুসরণ করুন, প্রয়োজন হলে প্রমাণ জমা দিন; অনুমোদনের পর কয়েন।" data-en="Follow the instructions and submit evidence when required; coins follow approval.">নির্দেশনা অনুসরণ করুন, প্রয়োজন হলে প্রমাণ জমা দিন; অনুমোদনের পর কয়েন।</p><span class="status-label" data-bn="পরবর্তী পর্যায়ে" data-en="Planned for a later phase">পরবর্তী পর্যায়ে</span></article>
+          <article class="info-card"><div class="feature-icon">↗</div><h3 data-bn="বন্ধুদের রেফার করুন" data-en="Refer friends">বন্ধুদের রেফার করুন</h3><p data-bn="আমন্ত্রিত বন্ধু যোগ্যতার শর্ত পূরণ করলে রেফারেল পুরস্কার।" data-en="Referral rewards after an invited friend meets eligibility requirements.">আমন্ত্রিত বন্ধু যোগ্যতার শর্ত পূরণ করলে রেফারেল পুরস্কার।</p><span class="status-label" data-bn="পরবর্তী পর্যায়ে" data-en="Planned for a later phase">পরবর্তী পর্যায়ে</span></article>
+          <article class="info-card"><div class="feature-icon">▷</div><h3 data-bn="বিজ্ঞাপন" data-en="Advertisements">বিজ্ঞাপন</h3><p data-bn="অনুমোদিত বিজ্ঞাপন নেটওয়ার্ক সংযুক্ত না হওয়া পর্যন্ত চালু হবে না।" data-en="Unavailable until an approved advertising network is connected.">অনুমোদিত বিজ্ঞাপন নেটওয়ার্ক সংযুক্ত না হওয়া পর্যন্ত চালু হবে না।</p><span class="status-label status-muted" data-bn="সংযুক্ত নয়" data-en="Not connected">সংযুক্ত নয়</span></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-muted" id="rewards">
+      <div class="container">
+        <div class="section-heading">
+          <span class="section-kicker" data-bn="রিডিম সেন্টার" data-en="REDEMPTION CENTER">রিডিম সেন্টার</span>
+          <h2 data-bn="উপলব্ধ রিওয়ার্ড" data-en="Available rewards">উপলব্ধ রিওয়ার্ড</h2>
+          <p data-bn="রিওয়ার্ড তহবিলযুক্ত ও উপলব্ধ হলেই তালিকায় দেখানো হবে। এখনো কোনো রিওয়ার্ড রিডিমের জন্য চালু নেই।" data-en="Rewards will be listed only when funded and available. No rewards are currently enabled for redemption.">রিওয়ার্ড তহবিলযুক্ত ও উপলব্ধ হলেই তালিকায় দেখানো হবে। এখনো কোনো রিওয়ার্ড রিডিমের জন্য চালু নেই।</p>
+        </div>
+        <div class="card-grid three-columns">
+          <article class="reward-card"><span class="reward-symbol">৳</span><div><h3 data-bn="মোবাইল রিচার্জ" data-en="Mobile recharge">মোবাইল রিচার্জ</h3><p data-bn="অনুমোদিত অপারেটরে" data-en="On approved operators">অনুমোদিত অপারেটরে</p></div><span class="coming-soon" data-bn="শিগগিরই" data-en="Coming later">শিগগিরই</span></article>
+          <article class="reward-card"><span class="reward-symbol">b</span><div><h3>bKash</h3><p data-bn="তহবিল ও অনুমোদন সাপেক্ষে" data-en="Subject to funding and approval">তহবিল ও অনুমোদন সাপেক্ষে</p></div><span class="coming-soon" data-bn="শিগগিরই" data-en="Coming later">শিগগিরই</span></article>
+          <article class="reward-card"><span class="reward-symbol">ন</span><div><h3>Nagad</h3><p data-bn="তহবিল ও অনুমোদন সাপেক্ষে" data-en="Subject to funding and approval">তহবিল ও অনুমোদন সাপেক্ষে</p></div><span class="coming-soon" data-bn="শিগগিরই" data-en="Coming later">শিগগিরই</span></article>
+        </div>
+        <p class="section-footnote" data-bn="E-Coins-এর নিজস্ব নগদ মূল্য নেই। কোনো পেমেন্ট পিন বা OTP কখনো শেয়ার করবেন না।" data-en="E-Coins have no cash value of their own. Never share a payment PIN or OTP.">E-Coins-এর নিজস্ব নগদ মূল্য নেই। কোনো পেমেন্ট পিন বা OTP কখনো শেয়ার করবেন না।</p>
+      </div>
+    </section>
+
+    <section class="section" id="about">
+      <div class="container about-panel">
+        <div>
+          <span class="section-kicker" data-bn="স্বচ্ছতা আগে" data-en="TRANSPARENCY FIRST">স্বচ্ছতা আগে</span>
+          <h2 data-bn="Earnify BD সম্পর্কে" data-en="About Earnify BD">Earnify BD সম্পর্কে</h2>
+          <p data-bn="Earnify BD বাংলাদেশের ব্যবহারকারীদের জন্য একটি রিওয়ার্ড প্ল্যাটফর্মের পরিকল্পনা। যাচাইকৃত কার্যক্রম, স্বচ্ছ হিসাব এবং বাস্তবে উপলব্ধ রিওয়ার্ড—এই তিনটি নীতিকে কেন্দ্র করে এটি তৈরি হচ্ছে।" data-en="Earnify BD is being built as a rewards platform for users in Bangladesh, centered on verified activity, transparent records and rewards that are actually available.">Earnify BD বাংলাদেশের ব্যবহারকারীদের জন্য একটি রিওয়ার্ড প্ল্যাটফর্মের পরিকল্পনা। যাচাইকৃত কার্যক্রম, স্বচ্ছ হিসাব এবং বাস্তবে উপলব্ধ রিওয়ার্ড—এই তিনটি নীতিকে কেন্দ্র করে এটি তৈরি হচ্ছে।</p>
+        </div>
+        <div class="principles">
+          <div><span>01</span><p data-bn="সার্ভার-নিয়ন্ত্রিত ব্যালেন্স ও নিরীক্ষাযোগ্য লেজার" data-en="Server-managed balances and an auditable ledger">সার্ভার-নিয়ন্ত্রিত ব্যালেন্স ও নিরীক্ষাযোগ্য লেজার</p></div>
+          <div><span>02</span><p data-bn="যাচাই ছাড়া কোনো পুরস্কার বা পেআউট নয়" data-en="No reward or payout without verification">যাচাই ছাড়া কোনো পুরস্কার বা পেআউট নয়</p></div>
+          <div><span>03</span><p data-bn="PIN, OTP বা পেমেন্ট পাসওয়ার্ড চাই না" data-en="No PINs, OTPs or payment passwords requested">PIN, OTP বা পেমেন্ট পাসওয়ার্ড চাই না</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-muted" id="faq">
+      <div class="container narrow">
+        <div class="section-heading">
+          <span class="section-kicker" data-bn="সাহায্য" data-en="HELP">সাহায্য</span>
+          <h2 data-bn="সাধারণ জিজ্ঞাসা" data-en="Frequently asked questions">সাধারণ জিজ্ঞাসা</h2>
+        </div>
+        <details class="faq-item"><summary data-bn="E-Coins কী?" data-en="What are E-Coins?">E-Coins কী?</summary><p data-bn="E-Coins হলো Earnify BD-র রিওয়ার্ড পয়েন্ট। এগুলোর নিজস্ব কোনো নগদ মূল্য নেই; যোগ্য কার্যক্রম যাচাই হলে পয়েন্ট যোগ হয়।" data-en="E-Coins are Earnify BD reward points. They have no cash value of their own and are credited after eligible activity is verified.">E-Coins হলো Earnify BD-র রিওয়ার্ড পয়েন্ট। এগুলোর নিজস্ব কোনো নগদ মূল্য নেই; যোগ্য কার্যক্রম যাচাই হলে পয়েন্ট যোগ হয়।</p></details>
+        <details class="faq-item"><summary data-bn="বিজ্ঞাপন দেখে কি এখন কয়েন পাব?" data-en="Can I earn coins by watching ads now?">বিজ্ঞাপন দেখে কি এখন কয়েন পাব?</summary><p data-bn="না। অনুমোদিত বিজ্ঞাপন নেটওয়ার্ক ও সার্ভার-ভিত্তিক যাচাই সংযুক্ত না হওয়া পর্যন্ত বিজ্ঞাপন সুবিধা চালু হবে না।" data-en="No. Ads will remain unavailable until an approved ad network and server-side verification are configured.">না। অনুমোদিত বিজ্ঞাপন নেটওয়ার্ক ও সার্ভার-ভিত্তিক যাচাই সংযুক্ত না হওয়া পর্যন্ত বিজ্ঞাপন সুবিধা চালু হবে না।</p></details>
+        <details class="faq-item"><summary data-bn="আপনারা কি আমার PIN বা OTP চাইবেন?" data-en="Will you ask for my PIN or OTP?">আপনারা কি আমার PIN বা OTP চাইবেন?</summary><p data-bn="কখনোই না। bKash, Nagad বা অন্য কোনো পেমেন্ট PIN/OTP কারও সঙ্গে শেয়ার করবেন না।" data-en="Never. Do not share a bKash, Nagad or other payment PIN/OTP with anyone.">কখনোই না। bKash, Nagad বা অন্য কোনো পেমেন্ট PIN/OTP কারও সঙ্গে শেয়ার করবেন না।</p></details>
+      </div>
+    </section>
+
+    <section class="section" id="contact">
+      <div class="container contact-panel">
+        <div><span class="section-kicker" data-bn="যোগাযোগ" data-en="CONTACT">যোগাযোগ</span><h2 data-bn="আমরা সাহায্য করতে প্রস্তুত" data-en="We’re here to help">আমরা সাহায্য করতে প্রস্তুত</h2><p data-bn="সহায়তার জন্য ইমেইল করুন।" data-en="Email us if you need support.">সহায়তার জন্য ইমেইল করুন।</p></div>
+        <a class="button button-outline" href="mailto:support@earnifybd.com">✉ &nbsp; support@earnifybd.com</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <div><a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">E</span><span>Earnify <b>BD</b></span></a><p data-bn="যাচাইকৃত কার্যক্রম · স্বচ্ছ হিসাব · উপলব্ধ রিওয়ার্ড" data-en="Verified activity · transparent records · available rewards">যাচাইকৃত কার্যক্রম · স্বচ্ছ হিসাব · উপলব্ধ রিওয়ার্ড</p></div>
+      <div><h3 data-bn="এক্সপ্লোর" data-en="Explore">এক্সপ্লোর</h3><a href="#how" data-bn="কীভাবে কাজ করে" data-en="How it works">কীভাবে কাজ করে</a><a href="#earn" data-bn="আয়ের উপায়" data-en="Ways to earn">আয়ের উপায়</a><a href="#rewards" data-bn="রিওয়ার্ড" data-en="Rewards">রিওয়ার্ড</a></div>
+      <div><h3 data-bn="নীতিমালা" data-en="Policies">নীতিমালা</h3><a href="#faq" data-bn="রিওয়ার্ড ও যোগ্যতা" data-en="Rewards and eligibility">রিওয়ার্ড ও যোগ্যতা</a><a href="#faq" data-bn="দায়িত্বশীল বিজ্ঞাপন" data-en="Responsible advertising">দায়িত্বশীল বিজ্ঞাপন</a><a href="mailto:support@earnifybd.com" data-bn="যোগাযোগ" data-en="Contact">যোগাযোগ</a></div>
+    </div>
+    <div class="container footer-bottom"><span>© <span id="current-year"></span> Earnify BD</span><span data-bn="সর্বস্বত্ব সংরক্ষিত।" data-en="All rights reserved.">সর্বস্বত্ব সংরক্ষিত।</span></div>
+  </footer>
+
+  <nav class="bottom-nav" aria-label="Quick navigation">
+    <a href="#home"><span aria-hidden="true">⌂</span><small data-bn="হোম" data-en="Home">হোম</small></a>
+    <a href="#earn"><span aria-hidden="true">◈</span><small data-bn="আয়" data-en="Earn">আয়</small></a>
+    <a href="#how"><span aria-hidden="true">▤</span><small data-bn="টাস্ক" data-en="Tasks">টাস্ক</small></a>
+    <a href="#rewards"><span aria-hidden="true">▣</span><small data-bn="ওয়ালেট" data-en="Wallet">ওয়ালেট</small></a>
+    <button type="button" data-auth="login"><span aria-hidden="true">○</span><small data-bn="প্রোফাইল" data-en="Profile">প্রোফাইল</small></button>
+  </nav>
+
+  <dialog class="notice-dialog" id="notice-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-content">
+      <button class="dialog-close" id="dialog-close" type="button" aria-label="Close">×</button>
+      <span class="dialog-mark" aria-hidden="true">E</span>
+      <h2 id="dialog-title" data-bn="আপনার অ্যাকাউন্ট" data-en="Your account">আপনার অ্যাকাউন্ট</h2>
+      <p class="dialog-intro" id="dialog-message" data-bn="ইমেইল দিয়ে নিবন্ধন বা লগইন করুন।" data-en="Register or log in with your email.">ইমেইল দিয়ে নিবন্ধন বা লগইন করুন।</p>
+      <p class="auth-message" id="auth-message" role="status" aria-live="polite" hidden></p>
+      <div id="auth-panel">
+        <div class="auth-tabs" role="tablist" aria-label="Account action">
+          <button type="button" id="tab-login" role="tab" data-bn="লগইন" data-en="Login">লগইন</button>
+          <button type="button" id="tab-register" role="tab" data-bn="রেজিস্টার" data-en="Register">রেজিস্টার</button>
+        </div>
+        <form id="auth-form" novalidate>
+          <label class="auth-field field-register"><span data-bn="পূর্ণ নাম" data-en="Full name">পূর্ণ নাম</span><input name="full_name" autocomplete="name" minlength="2" maxlength="100"><span class="field-error"></span></label>
+          <label class="auth-field field-email"><span data-bn="ইমেইল ঠিকানা" data-en="Email address">ইমেইল ঠিকানা</span><input name="email" type="email" autocomplete="email" maxlength="254"><span class="field-error"></span></label>
+          <label class="auth-field field-register"><span data-bn="মোবাইল নম্বর" data-en="Mobile number">মোবাইল নম্বর</span><input name="mobile_number" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="11"><span class="field-error"></span></label>
+          <label class="auth-field field-register"><span data-bn="রেফারেল কোড (ঐচ্ছিক)" data-en="Referral code (optional)">রেফারেল কোড (ঐচ্ছিক)</span><input name="referral_code" autocomplete="off" maxlength="16"><span class="field-error"></span></label>
+          <label class="auth-field field-password"><span data-bn="পাসওয়ার্ড" data-en="Password">পাসওয়ার্ড</span><input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128"><span class="field-error"></span></label>
+          <label class="auth-field field-confirm"><span data-bn="পাসওয়ার্ড নিশ্চিত করুন" data-en="Confirm password">পাসওয়ার্ড নিশ্চিত করুন</span><input name="password_confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128"><span class="field-error"></span></label>
+          <button class="button button-primary auth-submit" id="auth-submit" type="submit" data-bn="লগইন" data-en="Login">লগইন</button>
+        </form>
+        <button class="text-button" id="forgot-password" type="button" data-bn="পাসওয়ার্ড ভুলে গেছেন?" data-en="Forgot password?">পাসওয়ার্ড ভুলে গেছেন?</button>
+        <p class="auth-privacy" data-bn="ইমেইল যাচাই প্রয়োজন। আমরা কখনো আপনার পেমেন্ট PIN বা OTP চাই না।" data-en="Email verification is required. We never ask for your payment PIN or OTP.">ইমেইল যাচাই প্রয়োজন। আমরা কখনো আপনার পেমেন্ট PIN বা OTP চাই না।</p>
+      </div>
+      <section class="account-panel" id="account-panel" hidden>
+        <p class="account-email" id="account-email"></p>
+        <p class="verification-status" id="verification-status"></p>
+        <form id="profile-form" novalidate>
+          <label class="auth-field"><span data-bn="পূর্ণ নাম" data-en="Full name">পূর্ণ নাম</span><input name="profile_full_name" autocomplete="name" minlength="2" maxlength="100"><span class="field-error"></span></label>
+          <label class="auth-field"><span data-bn="মোবাইল নম্বর" data-en="Mobile number">মোবাইল নম্বর</span><input name="profile_mobile_number" type="tel" inputmode="numeric" autocomplete="tel" maxlength="11"><span class="field-error"></span></label>
+          <p class="profile-id" id="profile-id"></p>
+          <button class="button button-primary auth-submit" type="submit" data-bn="প্রোফাইল সংরক্ষণ" data-en="Save profile">প্রোফাইল সংরক্ষণ</button>
+        </form>
+        <button class="button button-outline auth-submit signout-button" id="sign-out" type="button" data-bn="লগআউট" data-en="Log out">লগআউট</button>
+      </section>
+      <button class="button button-outline auth-submit dialog-close-action" id="dialog-ok" type="button" data-bn="বন্ধ করুন" data-en="Close">বন্ধ করুন</button>
+    </div>
+  </dialog>
+</body>
+</html>
